@@ -1,0 +1,13 @@
+[run]
+source = agent
+omit =
+    agent/__init__.py
+    */tests/*
+
+[report]
+show_missing = True
+precision = 2
+fail_under = 40
+
+[html]
+directory = htmlcov

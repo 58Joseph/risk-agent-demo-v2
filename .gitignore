@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+chroma_db/
+*.db
+.DS_Store
+agent.log
+htmlcov/
+.pytest_cache/
+.gradio/
+.idea/
+.workbuddy/

@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: risk-agent-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-root123}
+      MYSQL_DATABASE: risk_agent
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    restart: unless-stopped
+
+  agent-api:
+    build: .
+    container_name: risk-agent-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-root123}
+      - MYSQL_DATABASE=risk_agent
+      - HF_ENDPOINT=https://hf-mirror.com
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-}
+    depends_on:
+      - mysql
+    restart: unless-stopped
+
+  agent-ui:
+    build: .
+    container_name: risk-agent-ui
+    ports:
+      - "7860:7860"
+    environment:
+      - API_URL=http://agent-api:8000/api/agent/query
+      - HF_ENDPOINT=https://hf-mirror.com
+    command: python app.py
+    depends_on:
+      - agent-api
+    restart: unless-stopped
+
+volumes:
+  mysql_data:

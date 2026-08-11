@@ -1,0 +1,264 @@
+"""
+Agent 7个节点函数
+意图理解 → 表选择 → SQL生成 → 执行查询 → 数据分析 → 报告生成 → 空数据处理
+工程化增强: pydantic-settings配置 + tenacity重试 + logging日志 + Langfuse可观测
+"""
+import os
+import re
+import time
+import threading
+import pymysql
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from langchain_deepseek import ChatDeepSeek
+
+from agent.state import AgentState
+from agent.config import settings
+from agent.observability import logger, log_node_start, log_node_end, log_error
+from agent.memory import format_history_for_prompt
+from agent.prompts import (
+    RESOLVE_QUERY_PROMPT, INTENT_PROMPT, SQL_GEN_PROMPT, ANALYSIS_PROMPT,
+    REPORT_PROMPT, EMPTY_DATA_PROMPT,
+)
+from agent.table_index import select_tables
+from agent.db_pool import get_pool
+
+# 设置HuggingFace镜像
+os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
+
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=2, max=10),
+    retry=retry_if_exception_type((TimeoutError, ConnectionError, Exception)),
+    before_sleep=lambda rs: logger.warning(f"LLM调用失败，第{rs.attempt_number}次重试...")
+)
+def safe_llm_call(llm, prompt):
+    """带重试的LLM调用 - tenacity容错"""
+    return llm.invoke(prompt)
+
+
+# ---- LLM 单例（避免每个节点重复创建实例） ----
+# 使用 threading.local：FastAPI 多线程环境下每个线程持有独立 LLM 实例，
+# 避免 httpx.Client 跨线程复用导致的连接异常
+_llm_local = threading.local()
+
+
+def get_llm():
+    """获取DeepSeek LLM实例（线程本地单例，从settings读取配置）"""
+    llm = getattr(_llm_local, "instance", None)
+    if llm is None:
+        llm = ChatDeepSeek(
+            model=settings.deepseek_model,
+            api_key=settings.deepseek_api_key,
+            temperature=settings.llm_temperature,
+        )
+        _llm_local.instance = llm
+    return llm
+
+
+def _effective_query(state: AgentState) -> str:
+    """获取下游节点统一使用的完整问题（优先用指代消解后的）"""
+    return state.get("resolved_query") or state["query"]
+
+
+def resolve_query_node(state: AgentState) -> AgentState:
+    """节点0: 指代消解（多轮对话核心）
+
+    结合最近会话历史，把用户最新问题改写成完整自包含问题。
+    例: 历史「上月欺诈交易有多少笔」+ 当前「那风险事件呢？」
+        → 「上月风险事件有多少笔」
+    无历史或问题已自包含时，原样返回。
+    """
+    log_node_start("resolve_query", state)
+    start = time.time()
+    query = state["query"]
+    history = state.get("chat_history") or []
+
+    if not history:
+        result = {"resolved_query": query}
+        log_node_end("resolve_query", result, (time.time() - start) * 1000)
+        return result
+
+    history_str = format_history_for_prompt(history)
+    prompt = RESOLVE_QUERY_PROMPT.format(query=query, history=history_str)
+    try:
+        llm = get_llm()
+        response = safe_llm_call(llm, prompt)
+        resolved = response.content.strip().strip('"').strip("'")
+        if not resolved:
+            resolved = query
+        logger.info(f"[resolve_query] 原始: {query!r} -> 消解后: {resolved!r}")
+    except Exception as e:
+        log_error("resolve_query", e)
+        resolved = query  # 消解失败则回退到原始问题
+
+    result = {"resolved_query": resolved}
+    log_node_end("resolve_query", result, (time.time() - start) * 1000)
+    return result
+
+
+def understand_intent(state: AgentState) -> AgentState:
+    """节点1: 意图理解"""
+    log_node_start("understand_intent", state)
+    start = time.time()
+    llm = get_llm()
+    query = _effective_query(state)
+    prompt = INTENT_PROMPT.format(query=query)
+    response = safe_llm_call(llm, prompt)
+    intent = response.content.strip().lower()
+    if "query" in intent:
+        intent = "query"
+    elif "analysis" in intent:
+        intent = "analysis"
+    elif "report" in intent:
+        intent = "report"
+    else:
+        intent = "query"
+    result = {"intent": intent}
+    log_node_end("understand_intent", result, (time.time() - start) * 1000)
+    return result
+
+
+def select_tables_node(state: AgentState) -> AgentState:
+    """节点2: 表选择（规则+RAG+表关系扩展）"""
+    log_node_start("select_tables", state)
+    start = time.time()
+    tables, schemas, join_keys = select_tables(_effective_query(state))
+    result = {"selected_tables": tables, "table_schemas": schemas, "join_keys": join_keys}
+    log_node_end("select_tables", result, (time.time() - start) * 1000)
+    return result
+
+
+def generate_sql_node(state: AgentState) -> AgentState:
+    """节点3: SQL生成（注入schema + join_keys，支持多表JOIN）"""
+    log_node_start("generate_sql", state)
+    start = time.time()
+    schemas = state["table_schemas"]
+    schema_str = "\n".join([f"表 {t}: {s}" for t, s in schemas.items()])
+    # 构建表关联关系提示
+    join_keys = state.get("join_keys", {})
+    join_str = "\n".join([f"  {t}: {k}" for t, k in join_keys.items()]) if join_keys else "无"
+    llm = get_llm()
+    query = _effective_query(state)
+    prompt = SQL_GEN_PROMPT.format(query=query, schemas=schema_str, join_keys=join_str)
+    response = safe_llm_call(llm, prompt)
+    sql = response.content.strip()
+    sql = re.sub(r"^```sql\s*", "", sql)
+    sql = re.sub(r"^```\s*", "", sql)
+    sql = re.sub(r"\s*```$", "", sql)
+    result = {"sql": sql}
+    log_node_end("generate_sql", result, (time.time() - start) * 1000)
+    return result
+
+
+def _validate_sql(sql: str) -> tuple[bool, str]:
+    """SQL 安全校验：只允许 SELECT/WITH/EXPLAIN 只读操作"""
+    # 去除注释和首尾空白
+    cleaned = re.sub(r'--.*$', '', sql, flags=re.MULTILINE)
+    cleaned = re.sub(r'/\*.*?\*/', '', cleaned, flags=re.DOTALL)
+    cleaned = cleaned.strip().upper()
+
+    # 危险操作关键词（必须完整匹配，避免误判列名中包含这些词）
+    dangerous = [
+        r'\bINSERT\b', r'\bUPDATE\b', r'\bDELETE\b', r'\bDROP\b',
+        r'\bALTER\b', r'\bTRUNCATE\b', r'\bCREATE\b', r'\bRENAME\b',
+        r'\bREPLACE\b', r'\bGRANT\b', r'\bREVOKE\b', r'\bLOAD\b',
+        r'\bINTO\s+(OUTFILE|DUMPFILE)\b', r'\bEXEC\b', r'\bEXECUTE\b',
+    ]
+    for pattern in dangerous:
+        if re.search(pattern, cleaned):
+            return False, f"SQL 包含禁止操作: {re.search(pattern, cleaned).group()}"
+
+    # 只允许 SELECT / WITH (CTE) / EXPLAIN
+    allowed = cleaned.startswith('SELECT') or cleaned.startswith('WITH') or cleaned.startswith('EXPLAIN')
+    if not allowed:
+        return False, "SQL 必须以 SELECT/WITH/EXPLAIN 开头，仅允许只读查询"
+    return True, "OK"
+
+
+def execute_query_node(state: AgentState) -> AgentState:
+    """节点4: 执行查询（MySQL）- 含安全校验和错误兜底"""
+    log_node_start("execute_query", state)
+    start = time.time()
+    sql = state["sql"]
+
+    # 安全校验
+    valid, reason = _validate_sql(sql)
+    if not valid:
+        logger.warning(f"[execute_query] SQL安全校验拒绝: {reason}")
+        result = {"data": [], "error": f"SQL安全校验失败: {reason}"}
+        log_node_end("execute_query", result, (time.time() - start) * 1000)
+        return result
+
+    try:
+        conn = get_pool().get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(sql)
+            rows = cursor.fetchall()
+            # Decimal/datetime转可序列化类型
+            data = []
+            for row in rows:
+                clean_row = {}
+                for k, v in row.items():
+                    if hasattr(v, "__float__") and not isinstance(v, bool):
+                        clean_row[k] = float(v)
+                    elif hasattr(v, "isoformat"):
+                        clean_row[k] = v.isoformat()
+                    else:
+                        clean_row[k] = v
+                data.append(clean_row)
+            logger.info(f"[execute_query] 查询成功，{len(data)}条数据")
+            result = {"data": data}
+        finally:
+            get_pool().return_connection(conn)
+    except pymysql.Error as e:
+        log_error("execute_query", e)
+        result = {"data": [], "error": f"SQL执行错误: {e}"}
+    except Exception as e:
+        log_error("execute_query", e)
+        result = {"data": [], "error": f"系统错误: {e}"}
+    log_node_end("execute_query", result, (time.time() - start) * 1000)
+    return result
+
+
+def analyze_data_node(state: AgentState) -> AgentState:
+    """节点5: 数据分析"""
+    log_node_start("analyze_data", state)
+    start = time.time()
+    data = state["data"]
+    if not data:
+        return {"analysis": ""}
+    data_str = str(data[:10])
+    llm = get_llm()
+    query = _effective_query(state)
+    prompt = ANALYSIS_PROMPT.format(query=query, data=data_str)
+    response = safe_llm_call(llm, prompt)
+    result = {"analysis": response.content}
+    log_node_end("analyze_data", result, (time.time() - start) * 1000)
+    return result
+
+
+def generate_report_node(state: AgentState) -> AgentState:
+    """节点6: 报告生成"""
+    log_node_start("generate_report", state)
+    start = time.time()
+    data_str = str(state["data"][:10])
+    llm = get_llm()
+    query = _effective_query(state)
+    prompt = REPORT_PROMPT.format(
+        query=query,
+        analysis=state.get("analysis", ""),
+        data=data_str,
+    )
+    response = safe_llm_call(llm, prompt)
+    result = {"report": response.content}
+    log_node_end("generate_report", result, (time.time() - start) * 1000)
+    return result
+
+
+def handle_empty_node(state: AgentState) -> AgentState:
+    """节点7: 空数据处理"""
+    log_node_start("handle_empty", state)
+    logger.info("[handle_empty] 数据为空，返回提示")
+    return {"report": EMPTY_DATA_PROMPT}

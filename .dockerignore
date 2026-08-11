@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+chroma_db/
+*.db
+agent.log
+htmlcov/
+.pytest_cache/
+.git/
+.gitignore
