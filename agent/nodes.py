@@ -15,8 +15,8 @@ from agent.state import AgentState
 from agent.config import settings
 from agent.observability import logger, log_node_start, log_node_end, log_error
 from agent.prompts import (
-    RESOLVE_QUERY_PROMPT, INTENT_PROMPT, SQL_GEN_PROMPT, ANALYSIS_PROMPT,
-    REPORT_PROMPT, EMPTY_DATA_PROMPT,
+    RESOLVE_QUERY_PROMPT, INTENT_PROMPT, SQL_GEN_PROMPT, SQL_REPAIR_PROMPT,
+    ANALYSIS_PROMPT, REPORT_PROMPT, EMPTY_DATA_PROMPT,
 )
 from agent.table_index import select_tables
 from agent.db_pool import get_pool
@@ -194,7 +194,9 @@ def _validate_sql(sql: str) -> tuple[bool, str]:
 
 
 def execute_query_node(state: AgentState) -> AgentState:
-    """节点4: 执行查询（MySQL）- 含安全校验和错误兜底"""
+    """节点4: 执行查询（MySQL）- 含安全校验和错误兜底
+    Reflexion: 失败时把错误写入 last_sql_error，供 repair_sql_node 重写重试
+    """
     log_node_start("execute_query", state)
     start = time.time()
     sql = state["sql"]
@@ -203,7 +205,7 @@ def execute_query_node(state: AgentState) -> AgentState:
     valid, reason = _validate_sql(sql)
     if not valid:
         logger.warning(f"[execute_query] SQL安全校验拒绝: {reason}")
-        result = {"data": [], "error": f"SQL安全校验失败: {reason}"}
+        result = {"data": [], "error": f"SQL安全校验失败: {reason}", "last_sql_error": reason}
         log_node_end("execute_query", result, (time.time() - start) * 1000)
         return result
 
@@ -226,16 +228,57 @@ def execute_query_node(state: AgentState) -> AgentState:
                         clean_row[k] = v
                 data.append(clean_row)
             logger.info(f"[execute_query] 查询成功，{len(data)}条数据")
-            result = {"data": data}
+            result = {"data": data, "last_sql_error": None}
         finally:
             get_pool().return_connection(conn)
     except pymysql.Error as e:
         log_error("execute_query", e)
-        result = {"data": [], "error": f"SQL执行错误: {e}"}
+        result = {"data": [], "error": f"SQL执行错误: {e}", "last_sql_error": str(e)}
     except Exception as e:
         log_error("execute_query", e)
-        result = {"data": [], "error": f"系统错误: {e}"}
+        result = {"data": [], "error": f"系统错误: {e}", "last_sql_error": str(e)}
     log_node_end("execute_query", result, (time.time() - start) * 1000)
+    return result
+
+
+def repair_sql_node(state: AgentState) -> AgentState:
+    """节点3b (Reflexion): 根据执行错误重写 SQL
+
+    把上次失败 SQL + 错误信息注入 SQL_REPAIR_PROMPT，让 LLM 带着"教训"重写。
+    sql_attempts +1（图条件边用它在达到上限后停止重试）。
+    """
+    log_node_start("repair_sql", state)
+    start = time.time()
+    schemas = state["table_schemas"]
+    schema_str = "\n".join([f"表 {t}: {s}" for t, s in schemas.items()])
+    join_keys = state.get("join_keys", {})
+    join_str = "\n".join([f"  {t}: {k}" for t, k in join_keys.items()]) if join_keys else "无"
+    query = _effective_query(state)
+    prev_sql = state.get("sql") or ""
+    sql_error = state.get("last_sql_error") or (state.get("error") or "")
+
+    prompt = SQL_REPAIR_PROMPT.format(
+        query=query,
+        prev_sql=prev_sql,
+        sql_error=sql_error,
+        schemas=schema_str,
+        join_keys=join_str,
+    )
+    try:
+        llm = get_llm()  # 放 try 内：get_llm 失败也要兜底
+        response = safe_llm_call(llm, prompt)
+        sql = response.content.strip()
+        sql = re.sub(r"^```sql\s*", "", sql)
+        sql = re.sub(r"^```\s*", "", sql)
+        sql = re.sub(r"\s*```$", "", sql)
+        attempts = (state.get("sql_attempts") or 0) + 1
+        logger.info(f"[repair_sql] 第{attempts}次重写成功")
+        result = {"sql": sql, "sql_attempts": attempts, "error": None, "last_sql_error": None}
+    except Exception as e:
+        log_error("repair_sql", e)
+        attempts = (state.get("sql_attempts") or 0) + 1
+        result = {"sql": prev_sql, "sql_attempts": attempts, "error": f"SQL重写失败: {e}"}
+    log_node_end("repair_sql", result, (time.time() - start) * 1000)
     return result
 
 

@@ -108,6 +108,33 @@ WHERE txn_type = '消费'
 用户问题: {query}
 SQL:"""
 
+
+SQL_REPAIR_PROMPT = """你是风控SQL专家。上一次生成的SQL执行失败，请根据错误信息修正 SQL 并重新生成。
+
+原始问题: {query}
+
+上次生成的SQL（失败）:
+{prev_sql}
+
+执行错误信息:
+{sql_error}
+
+可用表的schema:
+{schemas}
+
+表间关联关系(join_keys):
+{join_keys}
+
+修正规则:
+1. 先分析错误原因（如：表名/列名拼写错误、字段不存在、JOIN条件错误、语法错误、缺失表别名等）
+2. 只修正导致失败的问题，不要改变原始查询意图
+3. 只生成SELECT语句，禁止INSERT/UPDATE/DELETE
+4. 金额用ROUND(amount,2)
+5. 只返回修正后的SQL，不要解释
+
+修正后的SQL:"""
+
+
 ANALYSIS_PROMPT = """你是风控分析师。基于以下数据给出风险洞察。
 
 用户问题: {query}

@@ -123,6 +123,42 @@
 - **验证**: `stream_agent()` 7 节点逐条产出；FastAPI SSE 端点 curl 实测通过；多轮流式第二轮正确消解
 - **面试说法**: "做 streaming 时发现 SqliteSaver 不支持异步，LangGraph 的 token 级流式要 AsyncSqliteSaver 且要在事件循环里创建。我权衡后选了同步 graph.stream 做节点级流式——对展示'agent 正在做什么'完全够用，还避免了 sync/async 双 checkpointer 的复杂度。**这说明选型要看需求边界：我要的是'过程可视化'不是'token 级打字机'。**"
 
+## P12. Reflexion 验证陷阱：坏 SQL 被 generate_sql 覆盖，差点误判"假成功"
+
+- **阶段**: Phase 3 Reflexion 实现
+- **现象**: 往完整图注入坏 SQL（含 `nonexistent_col`）做端到端验证，结果 SQL 变正确了、`sql_attempts=0`——第一反应以为 Reflexion 自动修复了
+- **根因**: **验证设计错误**：完整图从 resolve_query 开始跑，`generate_sql` 节点会**重新生成 SQL 覆盖注入的坏 SQL**，所以"修复"其实是 generate_sql 重新生成的成功，Reflexion 根本没触发（sql_attempts=0 是证据）。这是"假成功"——验证没测到目标路径
+- **解决**: 绕过 generate_sql，直接串联 `execute_query → should_retry_sql → repair_sql` 循环（手动驱动），确认第 0 轮失败→路由 repair→第 1 轮成功，sql_attempts 递增到 1。同时给测试集语义修正：`test_repair_llm_failure` mock `safe_llm_call` 而非 `get_llm`（后者在 try 外，异常会穿出函数）
+- **验证**: 循环模拟 2 轮修复成功；43 pytest 全过
+- **面试说法**: "验证 Reflexion 时踩了个坑：往完整图注入坏 SQL，结果却'成功'了——追查发现是 generate_sql 节点重新生成覆盖了坏 SQL，Reflexion 根本没触发。**这让我学会：验证某个机制，必须确保测试路径真的经过它**（这里 sql_attempts 计数器没变就是没触发的铁证）。后来我绕过生成节点直接驱动执行→修复循环，才拿到真实证据。"
+
+## P13. Reflexion 修复能力验证（成功案例，非 bug）
+
+- **阶段**: Phase 3 Reflexion 实现
+- **现象**: 坏 SQL `SELECT COUNT(*) AS cnt, nonexistent_col FROM transactions WHERE is_fraud=1` 执行报 `Unknown column 'nonexistent_col'`
+- **根因**: LLM 生成的 SQL 引用不存在列（或 schema 变化导致列失效）——NL2SQL 的真实失败模式之一
+- **解决**: Reflexion 循环：repair_sql_node 把错误信息注入 SQL_REPAIR_PROMPT，LLM 重写为 `SELECT COUNT(*) AS cnt FROM transactions WHERE is_fraud=1 AND txn_time >= ...`，第 2 轮执行成功
+- **验证**: sql_attempts 0→1，data 1 行；`should_retry_sql` 上限 3 次防死循环
+- **面试说法**: "Reflexion 的核心是**把失败教训注入重写**：SQL 执行报错时，我把错误信息（如 'Unknown column'）拼进修复 prompt，让 LLM 带着原因重写而不是盲猜。实测坏 SQL 一轮修复成功。这里有个关键设计：**只对'执行报错'重试，'合法查询但数据为空'走原有兜底**——避免无意义重试。"
+
+## P14. 空数据误判为失败 → Reflexion 无限重试撞 recursion limit（真 bug）
+
+- **阶段**: Phase 3 Reflexion 实现后 Eval 复跑
+- **现象**: t13/t14（空数据用例）报 `Recursion limit of 10 reached without hitting a stop condition`，Eval 通过率降到 85%
+- **根因**: `should_retry_sql` 第一版用 `if state.get("data") and not state.get("error")` 判断成功——但**空数据时 `data=[]` 是 falsy**，导致"合法查询但结果为空"被误判为"执行失败"→ 进 repair_sql 重写 → 重写后还是空 → 无限循环直到 recursion limit。**判断"是否值得重试"应该只看 error，不该看 data 是否为空**
+- **解决**: 重写判定——`error 非空才重试`（次数<上限→repair，否则 handle_empty）；无 error 时 data 空→handle_empty，有数据→analyze_data。补了 `test_empty_data_no_error_goes_handle_empty` 防回归
+- **验证**: 单测 44 passed；Eval 复跑（待确认）
+- **面试说法**: "Reflexion 上线后空数据用例全部死循环——我定位到条件边用 `data 为空` 判断失败，但空结果是合法查询的正常输出，不该触发重写。**这个 bug 教会我：重试机制的触发条件必须精确对应'失败'语义，空结果和报错是两回事。** 好在 Eval 立刻暴露了它——这就是评估工具的价值。"
+
+## P15. LLM schema 幻觉：不存在的表被猜成相近表（真实失败模式，非回归）
+
+- **阶段**: Phase 3 Reflexion Eval 复跑
+- **现象**: t17"查询 salary 表的平均工资"FAIL——LLM 把不存在的 salary 表猜成 transactions 表，返回 `AVG(amount)` 1 行数据
+- **根因**: LLM 的 schema 幻觉（hallucination）：用户问不存在的表时，模型倾向猜一个相近表继续回答，而不是拒绝。之前 PASS 是 LLM 恰好报错/拦截，这次猜表——**非确定性**
+- **解决**: 暂不修（这是对抗用例想要暴露的真实失败模式）。候选方案（后续评估）：意图理解层加"表存在性校验"，或 SQL 生成前校验选表都在 catalog 中；也可接受"猜表+报告里说明推断依据"
+- **验证**: 记录在案，重跑观察波动
+- **面试说法**: "对抗用例暴露了 LLM 的 schema 幻觉：问不存在的表它会猜一个相近的继续答。这让我意识到**表存在性校验应该前置**——在 SQL 生成前确认引用的表都在 catalog 里，而不是等执行报错再修。这也是为什么对抗用例值得放进测试集：它们暴露的是 LLM 的能力边界，不只是代码 bug。"
+
 ## 面试怎么用这份记录
 
 1. **选 1 个"最难"的**：推荐 P05（LLM 非确定性）或 P06（分层指标）——它们展示的不是"手滑修 bug"，而是**工程判断力**（定位根因、设计评估、量化优化）

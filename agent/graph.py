@@ -17,17 +17,37 @@ from agent.state import AgentState
 from agent.nodes import (
     resolve_query_node, understand_intent, select_tables_node, generate_sql_node,
     execute_query_node, analyze_data_node, generate_report_node,
-    handle_empty_node,
+    handle_empty_node, repair_sql_node,
 )
 from agent.config import settings
 
 # 会话历史裁剪：只保留最近 N 轮（每轮 = user + assistant 两条）
 MAX_HISTORY_TURNS = 6
 
+# Reflexion：SQL 失败最大重写次数（超过则放弃走 handle_empty）
+MAX_SQL_REPAIR_ATTEMPTS = 3
+
 
 def should_handle_empty(state: AgentState) -> str:
     """条件边: 判断数据是否为空"""
     if not state.get("data") or state.get("error"):
+        return "handle_empty"
+    return "analyze_data"
+
+
+def should_retry_sql(state: AgentState) -> str:
+    """条件边 (Reflexion): SQL 执行失败时是否重写重试
+    - 执行报错（error 非空）且重试次数 < 上限 → repair_sql（带错误重写）
+    - 执行报错且已达上限 → handle_empty（放弃，兜底）
+    - 无错误：数据为空 → handle_empty；有数据 → analyze_data
+    注意：空数据（合法查询结果为空）不重试——只有执行报错才值得重写
+    """
+    if state.get("error"):
+        attempts = state.get("sql_attempts") or 0
+        if attempts < MAX_SQL_REPAIR_ATTEMPTS:
+            return "repair_sql"
+        return "handle_empty"
+    if not state.get("data"):
         return "handle_empty"
     return "analyze_data"
 
@@ -41,12 +61,13 @@ def build_graph(checkpointer=None):
     """
     workflow = StateGraph(AgentState)
 
-    # 添加8个节点
+    # 添加9个节点（含 Reflexion 的 repair_sql）
     workflow.add_node("resolve_query", resolve_query_node)
     workflow.add_node("understand_intent", understand_intent)
     workflow.add_node("select_tables", select_tables_node)
     workflow.add_node("generate_sql", generate_sql_node)
     workflow.add_node("execute_query", execute_query_node)
+    workflow.add_node("repair_sql", repair_sql_node)
     workflow.add_node("analyze_data", analyze_data_node)
     workflow.add_node("generate_report", generate_report_node)
     workflow.add_node("handle_empty", handle_empty_node)
@@ -60,12 +81,14 @@ def build_graph(checkpointer=None):
     workflow.add_edge("select_tables", "generate_sql")
     workflow.add_edge("generate_sql", "execute_query")
 
-    # 条件边: 数据是否为空
+    # Reflexion 循环：execute_query 失败 → repair_sql 重写 → 回到 execute_query
+    workflow.add_edge("repair_sql", "execute_query")
     workflow.add_conditional_edges(
         "execute_query",
-        should_handle_empty,
+        should_retry_sql,
         {
             "analyze_data": "analyze_data",
+            "repair_sql": "repair_sql",
             "handle_empty": "handle_empty",
         },
     )
@@ -145,6 +168,8 @@ def run_agent(query: str, session_id: str | None = None, use_memory: bool = True
         "table_schemas": {},
         "join_keys": {},
         "sql": None,
+        "sql_attempts": 0,
+        "last_sql_error": None,
         "data": [],
         "analysis": None,
         "report": None,
@@ -194,6 +219,8 @@ def stream_agent(query: str, session_id: str | None = None, use_memory: bool = T
         "table_schemas": {},
         "join_keys": {},
         "sql": None,
+        "sql_attempts": 0,
+        "last_sql_error": None,
         "data": [],
         "analysis": None,
         "report": None,

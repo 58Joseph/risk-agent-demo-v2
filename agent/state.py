@@ -18,6 +18,8 @@ class AgentState(TypedDict):
     table_schemas: Dict[str, str]           # 选中表的schema
     join_keys: Dict[str, str]               # 选中表的关联关系（表名 -> join_keys描述）
     sql: Optional[str]                      # 生成的SQL
+    sql_attempts: int                       # SQL 生成/重写次数（Reflexion 用，上限防死循环）
+    last_sql_error: Optional[str]           # 上次 SQL 执行错误（Reflexion 注入重写 prompt）
     data: List[Dict]                        # 查询结果
     analysis: Optional[str]                 # 分析结果
     report: Optional[str]                   # 最终报告
