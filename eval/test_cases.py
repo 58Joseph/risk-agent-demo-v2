@@ -12,6 +12,32 @@ expect 类型说明:
 - 对抗用例专门针对真实失败模式：SQL 注入、不存在的表、歧义表述
 """
 
+# ── 期望相关表标注（用于表选择精度/召回评估） ──
+# 每条用例真正需要的表集合。表选择层应尽可能精确命中这些表：
+# 少选 = 漏召回，多选 = 噪音（拖累精度、浪费 token）。
+RELEVANT_TABLES = {
+    "t01": {"transactions"},
+    "t02": {"transactions"},
+    "t03": {"transactions"},
+    "t04": {"transactions"},
+    "t20": {"transactions"},
+    "t05": {"users", "transactions"},
+    "t06": {"ip_records", "users"},
+    "t07": {"merchants", "blacklist", "merchant_settlements"},
+    "t08": {"users", "ip_records", "loan_applications"},
+    "t09": {"risk_events"},
+    "t10": {"risk_events"},
+    "t11": {"users", "transactions"},
+    "t12": {"merchants", "blacklist"},
+    "t13": {"transactions"},
+    "t14": {"loan_applications"},
+    "t15": {"transactions"},
+    "t16": {"users"},
+    "t17": set(),  # 不存在的表，期望不选中（0 相关）
+    "t18": {"transactions"},  # 多轮：以第一轮问题为准
+    "t19": {"users"},
+}
+
 CASES = [
     # ── 单表聚合 ──
     {

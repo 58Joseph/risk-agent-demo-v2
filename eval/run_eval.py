@@ -27,7 +27,54 @@ load_dotenv()
 from agent.db_pool import get_pool
 from agent.nodes import _validate_sql
 from agent.graph import run_agent
-from eval.test_cases import CASES
+from agent.table_index import select_tables
+from eval.test_cases import CASES, RELEVANT_TABLES
+
+# ── 表选择分层指标：精度 / 召回 / 成本浪费 ──
+def eval_table_selection(case_id: str, query: str) -> dict:
+    """评估表选择层质量（不跑 LLM，只测检索层）
+
+    - 召回率: 期望相关表中，被选中的比例（越高越好，漏选=答错风险）
+    - 精度:   选中表中，真正相关的比例（越高越好，多选=噪音=浪费）
+    - 选中表数 / 相关表数 / 噪音表数
+    """
+    relevant = RELEVANT_TABLES.get(case_id, set())
+    selected = set(select_tables(query)[0])
+
+    # 召回: 期望表被选中的比例
+    if relevant:
+        recall = len(relevant & selected) / len(relevant)
+    else:
+        recall = 1.0 if not selected else 0.0  # 期望 0 相关表：选中了就算漏（选多了）
+
+    # 精度: 选中表里相关的比例
+    if selected:
+        precision = len(relevant & selected) / len(selected)
+    else:
+        precision = 1.0 if not relevant else 0.0
+
+    return {
+        "recall": round(recall, 3),
+        "precision": round(precision, 3),
+        "n_selected": len(selected),
+        "n_relevant": len(relevant),
+        "n_noise": len(selected - relevant),
+    }
+
+
+def estimate_schema_cost(query: str) -> dict:
+    """估算表选择送入 LLM 的 schema 成本（字符数即近似 token 成本）"""
+    tables, schemas, join_keys = select_tables(query)
+    schema_chars = sum(len(s) for s in schemas.values())
+    join_chars = sum(len(k) for k in join_keys.values()) if join_keys else 0
+    # 中文约 1 字 ≈ 1-2 token，这里按字符数近似，只用于横向对比
+    return {
+        "tables": tables,
+        "schema_chars": schema_chars,
+        "join_chars": join_chars,
+        "total_chars": schema_chars + join_chars,
+    }
+
 
 # SQL 结果规范化：把 Decimal/datetime 转成可比较类型
 def normalize_value(v):
@@ -226,6 +273,17 @@ def main():
         elapsed = time.time() - t0
         mark = "PASS" if passed else "FAIL"
         print(f"  -> {mark} ({elapsed:.1f}s) {detail}")
+
+        # 表选择层指标（不跑 LLM，只测检索层）+ schema 成本
+        try:
+            # 多轮用例用第一轮问题评估表选择
+            sel_query = case.get("turns", [case.get("question", "")])[0]
+            sel_metrics = eval_table_selection(cid, sel_query)
+            cost_metrics = estimate_schema_cost(sel_query)
+        except Exception as e:
+            sel_metrics = {"recall": 0.0, "precision": 0.0, "n_selected": 0, "n_relevant": 0, "n_noise": 0}
+            cost_metrics = {"schema_chars": 0, "join_chars": 0, "total_chars": 0}
+
         results.append({
             "id": cid,
             "category": case["category"],
@@ -235,6 +293,8 @@ def main():
             "detail": detail,
             "agent_sql": agent_sql,
             "elapsed": round(elapsed, 1),
+            "sel_metrics": sel_metrics,
+            "cost_metrics": cost_metrics,
         })
 
     total = len(results)
@@ -265,6 +325,38 @@ def gen_report(results, overall, total_elapsed):
     lines.append(f"**用例数**: {len(results)}  ")
     lines.append(f"**总通过率**: {overall}  ")
     lines.append(f"**总耗时**: {total_elapsed:.0f}s\n")
+
+    # ── 分层指标汇总（端到端 vs 表选择层 vs 成本） ──
+    if results and "sel_metrics" in results[0]:
+        # 表选择召回/精度（多轮用例已用第一轮问题评估）
+        recalls = [r["sel_metrics"]["recall"] for r in results]
+        precisions = [r["sel_metrics"]["precision"] for r in results]
+        n_selected = [r["sel_metrics"]["n_selected"] for r in results]
+        n_noise = [r["sel_metrics"]["n_noise"] for r in results]
+        costs = [r["cost_metrics"]["total_chars"] for r in results]
+
+        lines.append("## 分层指标（这是 Phase 4 优化的目标）\n")
+        lines.append("| 层级 | 指标 | 当前值 | 说明 |")
+        lines.append("|---|---|---|---|")
+        lines.append(f"| 端到端 | 通过率 | {overall} | 最终 SQL 结果是否正确 |")
+        lines.append(f"| 表选择 | 召回率 | {sum(recalls)/len(recalls)*100:.0f}% | 期望相关表被选中的比例 |")
+        lines.append(f"| 表选择 | 精度 | {sum(precisions)/len(precisions)*100:.0f}% | 选中表里真正相关的比例（越低=噪音越多） |")
+        lines.append(f"| 表选择 | 平均选中表数 | {sum(n_selected)/len(n_selected):.1f} | 期望 2-3 张，当前偏高=噪音 |")
+        lines.append(f"| 成本 | 平均 schema 字符数 | {sum(costs)/len(costs):.0f} | 送入 LLM 的 schema 量（近似 token 成本） |")
+        lines.append("")
+        lines.append("**逐条明细**:")
+        lines.append("| ID | 相关表 | 选中 | 召回 | 精度 | 噪音表 | schema字符 |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for r in results:
+            s = r["sel_metrics"]
+            c = r["cost_metrics"]
+            lines.append(
+                f"| {r['id']} | {s['n_relevant']} | {s['n_selected']} | "
+                f"{s['recall']*100:.0f}% | {s['precision']*100:.0f}% | "
+                f"{s['n_noise']} | {c['total_chars']} |"
+            )
+        lines.append("")
+
     lines.append("| ID | 类别 | 问题 | 结果 | 判定明细 | 耗时(s) |")
     lines.append("|---|---|---|---|---|---|")
     for r in results:
