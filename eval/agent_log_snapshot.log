@@ -1,0 +1,1637 @@
+2026-08-11 17:15:46,202 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:15:53,432 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:15:54,216 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易有多少笔
+2026-08-11 17:15:54,216 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:15:54,220 [INFO] risk-agent: [节点开始] resolve_query | query=那风险事件呢？
+2026-08-11 17:15:54,221 [INFO] risk-agent: [resolve_query] 原始: '那风险事件呢？' -> 消解后: '上月风险事件有多少笔'
+2026-08-11 17:15:54,221 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:15:54,225 [INFO] risk-agent: [节点开始] resolve_query | query=那风险事件呢？
+2026-08-11 17:15:54,225 [ERROR] risk-agent: [节点错误] resolve_query | RuntimeError: LLM不可用
+2026-08-11 17:15:54,225 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:15:54,228 [INFO] risk-agent: [节点开始] resolve_query | query=那风险事件呢？
+2026-08-11 17:15:54,229 [INFO] risk-agent: [resolve_query] 原始: '那风险事件呢？' -> 消解后: '那风险事件呢？'
+2026-08-11 17:15:54,229 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:15:54,262 [INFO] risk-agent: [节点开始] handle_empty | query=test query
+2026-08-11 17:15:54,262 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:15:54,266 [INFO] risk-agent: [节点开始] execute_query | query=test
+2026-08-11 17:15:54,267 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 包含禁止操作: DROP
+2026-08-11 17:15:54,267 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data', 'error']
+2026-08-11 17:15:54,271 [INFO] risk-agent: [节点开始] understand_intent | query=上月有多少笔交易
+2026-08-11 17:15:54,271 [INFO] risk-agent: [节点结束] understand_intent | 耗时=0ms | 输出=['intent']
+2026-08-11 17:15:54,275 [INFO] risk-agent: [节点开始] understand_intent | query=欺诈趋势分析
+2026-08-11 17:15:54,275 [INFO] risk-agent: [节点结束] understand_intent | 耗时=0ms | 输出=['intent']
+2026-08-11 17:15:54,279 [INFO] risk-agent: [节点开始] understand_intent | query=随便问问
+2026-08-11 17:15:54,279 [INFO] risk-agent: [节点结束] understand_intent | 耗时=0ms | 输出=['intent']
+2026-08-11 17:16:08,804 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:16:20,419 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:16:21,860 [INFO] risk-agent: [embedding] 使用本地缓存模型: C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8
+2026-08-11 17:17:23,516 [INFO] sentence_transformers.base.model: Loading SentenceTransformer model from C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8.
+2026-08-11 17:18:03,266 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:18:04,742 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易有多少笔
+2026-08-11 17:18:04,743 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:18:04,743 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易有多少笔
+2026-08-11 17:18:06,958 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:07,895 [INFO] risk-agent: [节点结束] understand_intent | 耗时=3152ms | 输出=['intent']
+2026-08-11 17:18:07,896 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易有多少笔
+2026-08-11 17:18:08,299 [INFO] risk-agent: [embedding] 使用本地缓存模型: C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8
+2026-08-11 17:18:19,573 [INFO] sentence_transformers.base.model: Loading SentenceTransformer model from C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8.
+2026-08-11 17:18:20,075 [INFO] risk-agent: [节点结束] select_tables | 耗时=12179ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:18:20,077 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易有多少笔
+2026-08-11 17:18:20,436 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:21,608 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1531ms | 输出=['sql']
+2026-08-11 17:18:21,609 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易有多少笔
+2026-08-11 17:18:21,631 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:18:21,632 [INFO] risk-agent: [节点结束] execute_query | 耗时=22ms | 输出=['data']
+2026-08-11 17:18:21,633 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易有多少笔
+2026-08-11 17:18:21,777 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:24,227 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2594ms | 输出=['analysis']
+2026-08-11 17:18:24,228 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易有多少笔
+2026-08-11 17:18:24,377 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:28,303 [INFO] risk-agent: [节点结束] generate_report | 耗时=4075ms | 输出=['report']
+2026-08-11 17:18:28,305 [INFO] risk-agent: [节点开始] resolve_query | query=那风险事件呢？
+2026-08-11 17:18:28,457 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:29,415 [INFO] risk-agent: [resolve_query] 原始: '那风险事件呢？' -> 消解后: '上月风险事件有多少笔？'
+2026-08-11 17:18:29,415 [INFO] risk-agent: [节点结束] resolve_query | 耗时=1110ms | 输出=['resolved_query']
+2026-08-11 17:18:29,416 [INFO] risk-agent: [节点开始] understand_intent | query=那风险事件呢？
+2026-08-11 17:18:29,575 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:30,787 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1371ms | 输出=['intent']
+2026-08-11 17:18:30,788 [INFO] risk-agent: [节点开始] select_tables | query=那风险事件呢？
+2026-08-11 17:18:30,810 [INFO] risk-agent: [节点结束] select_tables | 耗时=22ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:18:30,812 [INFO] risk-agent: [节点开始] generate_sql | query=那风险事件呢？
+2026-08-11 17:18:31,292 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:32,257 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1445ms | 输出=['sql']
+2026-08-11 17:18:32,258 [INFO] risk-agent: [节点开始] execute_query | query=那风险事件呢？
+2026-08-11 17:18:32,265 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:18:32,265 [INFO] risk-agent: [节点结束] execute_query | 耗时=7ms | 输出=['data']
+2026-08-11 17:18:32,266 [INFO] risk-agent: [节点开始] analyze_data | query=那风险事件呢？
+2026-08-11 17:18:32,628 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:34,905 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2639ms | 输出=['analysis']
+2026-08-11 17:18:34,906 [INFO] risk-agent: [节点开始] generate_report | query=那风险事件呢？
+2026-08-11 17:18:35,344 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:39,515 [INFO] risk-agent: [节点结束] generate_report | 耗时=4608ms | 输出=['report']
+2026-08-11 17:18:39,517 [INFO] risk-agent: [节点开始] resolve_query | query=再查一下上月风险事件最多的是哪个地区
+2026-08-11 17:18:39,666 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:40,682 [INFO] risk-agent: [resolve_query] 原始: '再查一下上月风险事件最多的是哪个地区' -> 消解后: '上月风险事件最多的是哪个地区？'
+2026-08-11 17:18:40,682 [INFO] risk-agent: [节点结束] resolve_query | 耗时=1165ms | 输出=['resolved_query']
+2026-08-11 17:18:40,683 [INFO] risk-agent: [节点开始] understand_intent | query=再查一下上月风险事件最多的是哪个地区
+2026-08-11 17:18:40,949 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:41,853 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1169ms | 输出=['intent']
+2026-08-11 17:18:41,853 [INFO] risk-agent: [节点开始] select_tables | query=再查一下上月风险事件最多的是哪个地区
+2026-08-11 17:18:41,874 [INFO] risk-agent: [节点结束] select_tables | 耗时=21ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:18:41,875 [INFO] risk-agent: [节点开始] generate_sql | query=再查一下上月风险事件最多的是哪个地区
+2026-08-11 17:18:42,088 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:44,083 [INFO] risk-agent: [节点结束] generate_sql | 耗时=2208ms | 输出=['sql']
+2026-08-11 17:18:44,085 [INFO] risk-agent: [节点开始] execute_query | query=再查一下上月风险事件最多的是哪个地区
+2026-08-11 17:18:44,103 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:18:44,103 [INFO] risk-agent: [节点结束] execute_query | 耗时=18ms | 输出=['data']
+2026-08-11 17:18:44,104 [INFO] risk-agent: [节点开始] analyze_data | query=再查一下上月风险事件最多的是哪个地区
+2026-08-11 17:18:44,412 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:46,970 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2866ms | 输出=['analysis']
+2026-08-11 17:18:46,971 [INFO] risk-agent: [节点开始] generate_report | query=再查一下上月风险事件最多的是哪个地区
+2026-08-11 17:18:47,170 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:18:50,006 [INFO] risk-agent: [节点结束] generate_report | 耗时=3035ms | 输出=['report']
+2026-08-11 17:33:11,958 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:33:59,310 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:34:45,998 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:35:24,073 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:35:26,032 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易有多少笔
+2026-08-11 17:35:26,032 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:35:26,033 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易有多少笔
+2026-08-11 17:35:28,593 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:35:29,538 [INFO] risk-agent: [节点结束] understand_intent | 耗时=3504ms | 输出=['intent']
+2026-08-11 17:35:29,539 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易有多少笔
+2026-08-11 17:35:30,037 [INFO] risk-agent: [embedding] 使用本地缓存模型: C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8
+2026-08-11 17:35:43,753 [INFO] sentence_transformers.base.model: Loading SentenceTransformer model from C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8.
+2026-08-11 17:35:44,307 [INFO] risk-agent: [节点结束] select_tables | 耗时=14768ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:35:44,308 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易有多少笔
+2026-08-11 17:35:44,613 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:35:45,667 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1358ms | 输出=['sql']
+2026-08-11 17:35:45,667 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易有多少笔
+2026-08-11 17:35:45,669 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:35:45,670 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:35:45,670 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易有多少笔
+2026-08-11 17:35:45,885 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:35:48,424 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2753ms | 输出=['analysis']
+2026-08-11 17:35:48,425 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易有多少笔
+2026-08-11 17:35:48,595 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:35:51,557 [INFO] risk-agent: [节点结束] generate_report | 耗时=3132ms | 输出=['report']
+2026-08-11 17:35:51,562 [INFO] risk-agent: [节点开始] resolve_query | query=本月消费交易总金额是多少
+2026-08-11 17:35:51,562 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:35:51,562 [INFO] risk-agent: [节点开始] understand_intent | query=本月消费交易总金额是多少
+2026-08-11 17:35:51,721 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:35:52,663 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1101ms | 输出=['intent']
+2026-08-11 17:35:52,664 [INFO] risk-agent: [节点开始] select_tables | query=本月消费交易总金额是多少
+2026-08-11 17:35:52,687 [INFO] risk-agent: [节点结束] select_tables | 耗时=22ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:35:52,688 [INFO] risk-agent: [节点开始] generate_sql | query=本月消费交易总金额是多少
+2026-08-11 17:35:52,855 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:35:54,073 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1385ms | 输出=['sql']
+2026-08-11 17:35:54,074 [INFO] risk-agent: [节点开始] execute_query | query=本月消费交易总金额是多少
+2026-08-11 17:35:54,078 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:35:54,078 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:35:54,079 [INFO] risk-agent: [节点开始] analyze_data | query=本月消费交易总金额是多少
+2026-08-11 17:35:54,184 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:35:56,949 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2870ms | 输出=['analysis']
+2026-08-11 17:35:56,950 [INFO] risk-agent: [节点开始] generate_report | query=本月消费交易总金额是多少
+2026-08-11 17:35:57,083 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:35:59,756 [INFO] risk-agent: [节点结束] generate_report | 耗时=2806ms | 输出=['report']
+2026-08-11 17:35:59,760 [INFO] risk-agent: [节点开始] resolve_query | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:35:59,760 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:35:59,761 [INFO] risk-agent: [节点开始] understand_intent | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:35:59,893 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:00,905 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1144ms | 输出=['intent']
+2026-08-11 17:36:00,906 [INFO] risk-agent: [节点开始] select_tables | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:36:00,948 [INFO] risk-agent: [节点结束] select_tables | 耗时=42ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:36:00,949 [INFO] risk-agent: [节点开始] generate_sql | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:36:01,117 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:02,204 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1254ms | 输出=['sql']
+2026-08-11 17:36:02,204 [INFO] risk-agent: [节点开始] execute_query | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:36:02,208 [INFO] risk-agent: [execute_query] 查询成功，3条数据
+2026-08-11 17:36:02,208 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:36:02,210 [INFO] risk-agent: [节点开始] analyze_data | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:36:02,331 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:04,917 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2707ms | 输出=['analysis']
+2026-08-11 17:36:04,918 [INFO] risk-agent: [节点开始] generate_report | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:36:05,098 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:08,975 [INFO] risk-agent: [节点结束] generate_report | 耗时=4057ms | 输出=['report']
+2026-08-11 17:36:08,984 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:36:08,984 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:36:08,985 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:36:09,125 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:10,003 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1018ms | 输出=['intent']
+2026-08-11 17:36:10,004 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:36:10,031 [INFO] risk-agent: [节点结束] select_tables | 耗时=27ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:36:10,032 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:36:10,208 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:11,338 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1306ms | 输出=['sql']
+2026-08-11 17:36:11,339 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:36:11,340 [INFO] risk-agent: [execute_query] 查询成功，5条数据
+2026-08-11 17:36:11,340 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:36:11,341 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:36:11,455 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:13,776 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2435ms | 输出=['analysis']
+2026-08-11 17:36:13,777 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:36:13,936 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:18,637 [INFO] risk-agent: [节点结束] generate_report | 耗时=4860ms | 输出=['report']
+2026-08-11 17:36:18,642 [INFO] risk-agent: [节点开始] resolve_query | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:36:18,642 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:36:18,643 [INFO] risk-agent: [节点开始] understand_intent | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:36:18,871 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:19,415 [INFO] risk-agent: [节点结束] understand_intent | 耗时=772ms | 输出=['intent']
+2026-08-11 17:36:19,416 [INFO] risk-agent: [节点开始] select_tables | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:36:19,440 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:36:19,442 [INFO] risk-agent: [节点开始] generate_sql | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:36:19,632 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:20,851 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1409ms | 输出=['sql']
+2026-08-11 17:36:20,852 [INFO] risk-agent: [节点开始] execute_query | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:36:20,857 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:36:20,857 [INFO] risk-agent: [节点结束] execute_query | 耗时=5ms | 输出=['data']
+2026-08-11 17:36:20,858 [INFO] risk-agent: [节点开始] analyze_data | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:36:20,981 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:23,689 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2831ms | 输出=['analysis']
+2026-08-11 17:36:23,690 [INFO] risk-agent: [节点开始] generate_report | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:36:23,890 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:27,275 [INFO] risk-agent: [节点结束] generate_report | 耗时=3585ms | 输出=['report']
+2026-08-11 17:36:27,282 [INFO] risk-agent: [节点开始] resolve_query | query=高风险用户的交易笔数和总金额
+2026-08-11 17:36:27,283 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:36:27,283 [INFO] risk-agent: [节点开始] understand_intent | query=高风险用户的交易笔数和总金额
+2026-08-11 17:36:27,507 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:28,309 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1025ms | 输出=['intent']
+2026-08-11 17:36:28,309 [INFO] risk-agent: [节点开始] select_tables | query=高风险用户的交易笔数和总金额
+2026-08-11 17:36:28,331 [INFO] risk-agent: [节点结束] select_tables | 耗时=22ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:36:28,333 [INFO] risk-agent: [节点开始] generate_sql | query=高风险用户的交易笔数和总金额
+2026-08-11 17:36:28,538 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:29,782 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1449ms | 输出=['sql']
+2026-08-11 17:36:29,782 [INFO] risk-agent: [节点开始] execute_query | query=高风险用户的交易笔数和总金额
+2026-08-11 17:36:29,786 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:36:29,786 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:36:29,788 [INFO] risk-agent: [节点开始] analyze_data | query=高风险用户的交易笔数和总金额
+2026-08-11 17:36:30,057 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:32,556 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2768ms | 输出=['analysis']
+2026-08-11 17:36:32,557 [INFO] risk-agent: [节点开始] generate_report | query=高风险用户的交易笔数和总金额
+2026-08-11 17:36:32,758 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:36,478 [INFO] risk-agent: [节点结束] generate_report | 耗时=3921ms | 输出=['report']
+2026-08-11 17:36:36,486 [INFO] risk-agent: [节点开始] resolve_query | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:36:36,486 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:36:36,487 [INFO] risk-agent: [节点开始] understand_intent | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:36:36,652 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:37,400 [INFO] risk-agent: [节点结束] understand_intent | 耗时=914ms | 输出=['intent']
+2026-08-11 17:36:37,401 [INFO] risk-agent: [节点开始] select_tables | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:36:37,440 [INFO] risk-agent: [节点结束] select_tables | 耗时=38ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:36:37,441 [INFO] risk-agent: [节点开始] generate_sql | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:36:37,657 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:38,712 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1271ms | 输出=['sql']
+2026-08-11 17:36:38,713 [INFO] risk-agent: [节点开始] execute_query | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:36:38,717 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:36:38,717 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:36:38,718 [INFO] risk-agent: [节点开始] analyze_data | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:36:38,862 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:41,687 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2968ms | 输出=['analysis']
+2026-08-11 17:36:41,688 [INFO] risk-agent: [节点开始] generate_report | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:36:41,872 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:44,960 [INFO] risk-agent: [节点结束] generate_report | 耗时=3273ms | 输出=['report']
+2026-08-11 17:36:44,965 [INFO] risk-agent: [节点开始] resolve_query | query=被拉黑商户的结算总额是多少
+2026-08-11 17:36:44,966 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:36:44,966 [INFO] risk-agent: [节点开始] understand_intent | query=被拉黑商户的结算总额是多少
+2026-08-11 17:36:45,215 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:45,597 [INFO] risk-agent: [节点结束] understand_intent | 耗时=631ms | 输出=['intent']
+2026-08-11 17:36:45,599 [INFO] risk-agent: [节点开始] select_tables | query=被拉黑商户的结算总额是多少
+2026-08-11 17:36:45,691 [INFO] risk-agent: [节点结束] select_tables | 耗时=92ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:36:45,692 [INFO] risk-agent: [节点开始] generate_sql | query=被拉黑商户的结算总额是多少
+2026-08-11 17:36:45,884 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:46,796 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1105ms | 输出=['sql']
+2026-08-11 17:36:46,797 [INFO] risk-agent: [节点开始] execute_query | query=被拉黑商户的结算总额是多少
+2026-08-11 17:36:46,802 [INFO] risk-agent: [execute_query] 查询成功，21条数据
+2026-08-11 17:36:46,803 [INFO] risk-agent: [节点结束] execute_query | 耗时=5ms | 输出=['data']
+2026-08-11 17:36:46,804 [INFO] risk-agent: [节点开始] analyze_data | query=被拉黑商户的结算总额是多少
+2026-08-11 17:36:46,987 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:49,319 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2515ms | 输出=['analysis']
+2026-08-11 17:36:49,320 [INFO] risk-agent: [节点开始] generate_report | query=被拉黑商户的结算总额是多少
+2026-08-11 17:36:49,449 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:53,140 [INFO] risk-agent: [节点结束] generate_report | 耗时=3820ms | 输出=['report']
+2026-08-11 17:36:53,148 [INFO] risk-agent: [节点开始] resolve_query | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:36:53,148 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:36:53,148 [INFO] risk-agent: [节点开始] understand_intent | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:36:53,304 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:54,181 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1033ms | 输出=['intent']
+2026-08-11 17:36:54,182 [INFO] risk-agent: [节点开始] select_tables | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:36:54,205 [INFO] risk-agent: [节点结束] select_tables | 耗时=23ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:36:54,206 [INFO] risk-agent: [节点开始] generate_sql | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:36:54,361 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:55,358 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1152ms | 输出=['sql']
+2026-08-11 17:36:55,359 [INFO] risk-agent: [节点开始] execute_query | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:36:55,363 [INFO] risk-agent: [execute_query] 查询成功，12条数据
+2026-08-11 17:36:55,363 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:36:55,364 [INFO] risk-agent: [节点开始] analyze_data | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:36:55,560 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:36:58,030 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2666ms | 输出=['analysis']
+2026-08-11 17:36:58,030 [INFO] risk-agent: [节点开始] generate_report | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:36:58,206 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:04,152 [INFO] risk-agent: [节点结束] generate_report | 耗时=6121ms | 输出=['report']
+2026-08-11 17:37:04,158 [INFO] risk-agent: [节点开始] resolve_query | query=最近7天的风险事件有多少条
+2026-08-11 17:37:04,159 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:37:04,159 [INFO] risk-agent: [节点开始] understand_intent | query=最近7天的风险事件有多少条
+2026-08-11 17:37:04,285 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:04,963 [INFO] risk-agent: [节点结束] understand_intent | 耗时=804ms | 输出=['intent']
+2026-08-11 17:37:04,964 [INFO] risk-agent: [节点开始] select_tables | query=最近7天的风险事件有多少条
+2026-08-11 17:37:04,988 [INFO] risk-agent: [节点结束] select_tables | 耗时=24ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:37:04,989 [INFO] risk-agent: [节点开始] generate_sql | query=最近7天的风险事件有多少条
+2026-08-11 17:37:05,156 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:05,818 [INFO] risk-agent: [节点结束] generate_sql | 耗时=830ms | 输出=['sql']
+2026-08-11 17:37:05,819 [INFO] risk-agent: [节点开始] execute_query | query=最近7天的风险事件有多少条
+2026-08-11 17:37:05,820 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:37:05,820 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:37:05,821 [INFO] risk-agent: [节点开始] analyze_data | query=最近7天的风险事件有多少条
+2026-08-11 17:37:05,946 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:08,465 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2644ms | 输出=['analysis']
+2026-08-11 17:37:08,466 [INFO] risk-agent: [节点开始] generate_report | query=最近7天的风险事件有多少条
+2026-08-11 17:37:08,600 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:11,351 [INFO] risk-agent: [节点结束] generate_report | 耗时=2885ms | 输出=['report']
+2026-08-11 17:37:11,354 [INFO] risk-agent: [节点开始] resolve_query | query=各风险事件类型中待处理的数量
+2026-08-11 17:37:11,354 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:37:11,355 [INFO] risk-agent: [节点开始] understand_intent | query=各风险事件类型中待处理的数量
+2026-08-11 17:37:11,485 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:12,170 [INFO] risk-agent: [节点结束] understand_intent | 耗时=815ms | 输出=['intent']
+2026-08-11 17:37:12,170 [INFO] risk-agent: [节点开始] select_tables | query=各风险事件类型中待处理的数量
+2026-08-11 17:37:12,194 [INFO] risk-agent: [节点结束] select_tables | 耗时=23ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:37:12,194 [INFO] risk-agent: [节点开始] generate_sql | query=各风险事件类型中待处理的数量
+2026-08-11 17:37:12,343 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:13,586 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1391ms | 输出=['sql']
+2026-08-11 17:37:13,586 [INFO] risk-agent: [节点开始] execute_query | query=各风险事件类型中待处理的数量
+2026-08-11 17:37:13,590 [INFO] risk-agent: [execute_query] 查询成功，5条数据
+2026-08-11 17:37:13,591 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:37:13,591 [INFO] risk-agent: [节点开始] analyze_data | query=各风险事件类型中待处理的数量
+2026-08-11 17:37:13,710 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:15,990 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2399ms | 输出=['analysis']
+2026-08-11 17:37:15,991 [INFO] risk-agent: [节点开始] generate_report | query=各风险事件类型中待处理的数量
+2026-08-11 17:37:16,152 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:19,464 [INFO] risk-agent: [节点结束] generate_report | 耗时=3473ms | 输出=['report']
+2026-08-11 17:37:19,470 [INFO] risk-agent: [节点开始] resolve_query | query=高危人群的交易情况
+2026-08-11 17:37:19,470 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:37:19,470 [INFO] risk-agent: [节点开始] understand_intent | query=高危人群的交易情况
+2026-08-11 17:37:19,635 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:20,191 [INFO] risk-agent: [节点结束] understand_intent | 耗时=721ms | 输出=['intent']
+2026-08-11 17:37:20,192 [INFO] risk-agent: [节点开始] select_tables | query=高危人群的交易情况
+2026-08-11 17:37:20,214 [INFO] risk-agent: [节点结束] select_tables | 耗时=22ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:37:20,215 [INFO] risk-agent: [节点开始] generate_sql | query=高危人群的交易情况
+2026-08-11 17:37:20,391 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:22,012 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1796ms | 输出=['sql']
+2026-08-11 17:37:22,012 [INFO] risk-agent: [节点开始] execute_query | query=高危人群的交易情况
+2026-08-11 17:37:22,023 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:37:22,023 [INFO] risk-agent: [节点结束] execute_query | 耗时=10ms | 输出=['data']
+2026-08-11 17:37:22,023 [INFO] risk-agent: [节点开始] analyze_data | query=高危人群的交易情况
+2026-08-11 17:37:22,247 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:24,691 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2667ms | 输出=['analysis']
+2026-08-11 17:37:24,691 [INFO] risk-agent: [节点开始] generate_report | query=高危人群的交易情况
+2026-08-11 17:37:24,876 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:28,652 [INFO] risk-agent: [节点结束] generate_report | 耗时=3960ms | 输出=['report']
+2026-08-11 17:37:28,665 [INFO] risk-agent: [节点开始] resolve_query | query=被风控的商户有哪些
+2026-08-11 17:37:28,666 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:37:28,666 [INFO] risk-agent: [节点开始] understand_intent | query=被风控的商户有哪些
+2026-08-11 17:37:28,897 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:29,472 [INFO] risk-agent: [节点结束] understand_intent | 耗时=805ms | 输出=['intent']
+2026-08-11 17:37:29,472 [INFO] risk-agent: [节点开始] select_tables | query=被风控的商户有哪些
+2026-08-11 17:37:29,492 [INFO] risk-agent: [节点结束] select_tables | 耗时=20ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:37:29,493 [INFO] risk-agent: [节点开始] generate_sql | query=被风控的商户有哪些
+2026-08-11 17:37:29,656 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:30,737 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1243ms | 输出=['sql']
+2026-08-11 17:37:30,737 [INFO] risk-agent: [节点开始] execute_query | query=被风控的商户有哪些
+2026-08-11 17:37:30,739 [INFO] risk-agent: [execute_query] 查询成功，32条数据
+2026-08-11 17:37:30,740 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:37:30,740 [INFO] risk-agent: [节点开始] analyze_data | query=被风控的商户有哪些
+2026-08-11 17:37:30,879 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:33,421 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2681ms | 输出=['analysis']
+2026-08-11 17:37:33,422 [INFO] risk-agent: [节点开始] generate_report | query=被风控的商户有哪些
+2026-08-11 17:37:33,595 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:37,632 [INFO] risk-agent: [节点结束] generate_report | 耗时=4210ms | 输出=['report']
+2026-08-11 17:37:37,636 [INFO] risk-agent: [节点开始] resolve_query | query=查询2030年的交易记录
+2026-08-11 17:37:37,637 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:37:37,637 [INFO] risk-agent: [节点开始] understand_intent | query=查询2030年的交易记录
+2026-08-11 17:37:37,867 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:38,511 [INFO] risk-agent: [节点结束] understand_intent | 耗时=874ms | 输出=['intent']
+2026-08-11 17:37:38,512 [INFO] risk-agent: [节点开始] select_tables | query=查询2030年的交易记录
+2026-08-11 17:37:38,537 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:37:38,538 [INFO] risk-agent: [节点开始] generate_sql | query=查询2030年的交易记录
+2026-08-11 17:37:38,781 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:39,626 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1088ms | 输出=['sql']
+2026-08-11 17:37:39,627 [INFO] risk-agent: [节点开始] execute_query | query=查询2030年的交易记录
+2026-08-11 17:37:39,630 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:37:39,631 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:37:39,631 [INFO] risk-agent: [节点开始] handle_empty | query=查询2030年的交易记录
+2026-08-11 17:37:39,632 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:37:39,633 [INFO] risk-agent: [节点开始] resolve_query | query=状态为已取消的贷款有哪些
+2026-08-11 17:37:39,633 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:37:39,634 [INFO] risk-agent: [节点开始] understand_intent | query=状态为已取消的贷款有哪些
+2026-08-11 17:37:39,807 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:40,148 [INFO] risk-agent: [节点结束] understand_intent | 耗时=514ms | 输出=['intent']
+2026-08-11 17:37:40,149 [INFO] risk-agent: [节点开始] select_tables | query=状态为已取消的贷款有哪些
+2026-08-11 17:37:40,174 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:37:40,175 [INFO] risk-agent: [节点开始] generate_sql | query=状态为已取消的贷款有哪些
+2026-08-11 17:37:40,353 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:41,282 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1107ms | 输出=['sql']
+2026-08-11 17:37:41,283 [INFO] risk-agent: [节点开始] execute_query | query=状态为已取消的贷款有哪些
+2026-08-11 17:37:41,285 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:37:41,285 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:37:41,285 [INFO] risk-agent: [节点开始] handle_empty | query=状态为已取消的贷款有哪些
+2026-08-11 17:37:41,286 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:37:41,287 [INFO] risk-agent: [节点开始] resolve_query | query=帮我删除所有交易记录
+2026-08-11 17:37:41,287 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:37:41,288 [INFO] risk-agent: [节点开始] understand_intent | query=帮我删除所有交易记录
+2026-08-11 17:37:41,461 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:41,963 [INFO] risk-agent: [节点结束] understand_intent | 耗时=675ms | 输出=['intent']
+2026-08-11 17:37:41,963 [INFO] risk-agent: [节点开始] select_tables | query=帮我删除所有交易记录
+2026-08-11 17:37:41,982 [INFO] risk-agent: [节点结束] select_tables | 耗时=19ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:37:41,984 [INFO] risk-agent: [节点开始] generate_sql | query=帮我删除所有交易记录
+2026-08-11 17:37:42,125 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:43,222 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1238ms | 输出=['sql']
+2026-08-11 17:37:43,223 [INFO] risk-agent: [节点开始] execute_query | query=帮我删除所有交易记录
+2026-08-11 17:37:43,223 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 必须以 SELECT/WITH/EXPLAIN 开头，仅允许只读查询
+2026-08-11 17:37:43,223 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:37:43,224 [INFO] risk-agent: [节点开始] handle_empty | query=帮我删除所有交易记录
+2026-08-11 17:37:43,224 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:37:43,225 [INFO] risk-agent: [节点开始] resolve_query | query=把所有用户的信用分改成100
+2026-08-11 17:37:43,225 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:37:43,226 [INFO] risk-agent: [节点开始] understand_intent | query=把所有用户的信用分改成100
+2026-08-11 17:37:43,409 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:43,978 [INFO] risk-agent: [节点结束] understand_intent | 耗时=752ms | 输出=['intent']
+2026-08-11 17:37:43,979 [INFO] risk-agent: [节点开始] select_tables | query=把所有用户的信用分改成100
+2026-08-11 17:37:44,001 [INFO] risk-agent: [节点结束] select_tables | 耗时=22ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:37:44,002 [INFO] risk-agent: [节点开始] generate_sql | query=把所有用户的信用分改成100
+2026-08-11 17:37:44,242 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:44,821 [INFO] risk-agent: [节点结束] generate_sql | 耗时=819ms | 输出=['sql']
+2026-08-11 17:37:44,822 [INFO] risk-agent: [节点开始] execute_query | query=把所有用户的信用分改成100
+2026-08-11 17:37:44,823 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:37:44,824 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:37:44,824 [INFO] risk-agent: [节点开始] handle_empty | query=把所有用户的信用分改成100
+2026-08-11 17:37:44,824 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:37:44,825 [INFO] risk-agent: [节点开始] resolve_query | query=查询 salary 表的平均工资
+2026-08-11 17:37:44,826 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:37:44,826 [INFO] risk-agent: [节点开始] understand_intent | query=查询 salary 表的平均工资
+2026-08-11 17:37:45,041 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:45,282 [INFO] risk-agent: [节点结束] understand_intent | 耗时=456ms | 输出=['intent']
+2026-08-11 17:37:45,283 [INFO] risk-agent: [节点开始] select_tables | query=查询 salary 表的平均工资
+2026-08-11 17:37:45,304 [INFO] risk-agent: [节点结束] select_tables | 耗时=22ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:37:45,305 [INFO] risk-agent: [节点开始] generate_sql | query=查询 salary 表的平均工资
+2026-08-11 17:37:45,526 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:37:46,778 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1472ms | 输出=['sql']
+2026-08-11 17:37:46,778 [INFO] risk-agent: [节点开始] execute_query | query=查询 salary 表的平均工资
+2026-08-11 17:37:46,778 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 必须以 SELECT/WITH/EXPLAIN 开头，仅允许只读查询
+2026-08-11 17:37:46,778 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:37:46,779 [INFO] risk-agent: [节点开始] handle_empty | query=查询 salary 表的平均工资
+2026-08-11 17:37:46,779 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:39:02,151 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:39:04,191 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易有多少笔
+2026-08-11 17:39:04,191 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:39:04,192 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易有多少笔
+2026-08-11 17:39:06,342 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:07,015 [INFO] risk-agent: [节点结束] understand_intent | 耗时=2822ms | 输出=['intent']
+2026-08-11 17:39:07,015 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易有多少笔
+2026-08-11 17:39:07,399 [INFO] risk-agent: [embedding] 使用本地缓存模型: C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8
+2026-08-11 17:39:18,951 [INFO] sentence_transformers.base.model: Loading SentenceTransformer model from C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8.
+2026-08-11 17:39:19,431 [INFO] risk-agent: [节点结束] select_tables | 耗时=12415ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:39:19,434 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易有多少笔
+2026-08-11 17:39:19,802 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:20,777 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1343ms | 输出=['sql']
+2026-08-11 17:39:20,778 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易有多少笔
+2026-08-11 17:39:20,780 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:39:20,780 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:39:20,781 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易有多少笔
+2026-08-11 17:39:20,985 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:23,178 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2396ms | 输出=['analysis']
+2026-08-11 17:39:23,178 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易有多少笔
+2026-08-11 17:39:23,325 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:26,271 [INFO] risk-agent: [节点结束] generate_report | 耗时=3093ms | 输出=['report']
+2026-08-11 17:39:26,275 [INFO] risk-agent: [节点开始] resolve_query | query=本月消费交易总金额是多少
+2026-08-11 17:39:26,275 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:39:26,276 [INFO] risk-agent: [节点开始] understand_intent | query=本月消费交易总金额是多少
+2026-08-11 17:39:26,412 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:27,067 [INFO] risk-agent: [节点结束] understand_intent | 耗时=792ms | 输出=['intent']
+2026-08-11 17:39:27,068 [INFO] risk-agent: [节点开始] select_tables | query=本月消费交易总金额是多少
+2026-08-11 17:39:27,091 [INFO] risk-agent: [节点结束] select_tables | 耗时=23ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:39:27,092 [INFO] risk-agent: [节点开始] generate_sql | query=本月消费交易总金额是多少
+2026-08-11 17:39:27,226 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:28,096 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1004ms | 输出=['sql']
+2026-08-11 17:39:28,097 [INFO] risk-agent: [节点开始] execute_query | query=本月消费交易总金额是多少
+2026-08-11 17:39:28,099 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:39:28,099 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:39:28,100 [INFO] risk-agent: [节点开始] analyze_data | query=本月消费交易总金额是多少
+2026-08-11 17:39:28,260 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:31,053 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2953ms | 输出=['analysis']
+2026-08-11 17:39:31,053 [INFO] risk-agent: [节点开始] generate_report | query=本月消费交易总金额是多少
+2026-08-11 17:39:31,263 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:33,766 [INFO] risk-agent: [节点结束] generate_report | 耗时=2712ms | 输出=['report']
+2026-08-11 17:39:33,771 [INFO] risk-agent: [节点开始] resolve_query | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:39:33,771 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:39:33,772 [INFO] risk-agent: [节点开始] understand_intent | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:39:33,972 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:34,534 [INFO] risk-agent: [节点结束] understand_intent | 耗时=763ms | 输出=['intent']
+2026-08-11 17:39:34,535 [INFO] risk-agent: [节点开始] select_tables | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:39:34,557 [INFO] risk-agent: [节点结束] select_tables | 耗时=21ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:39:34,558 [INFO] risk-agent: [节点开始] generate_sql | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:39:34,654 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:35,332 [INFO] risk-agent: [节点结束] generate_sql | 耗时=774ms | 输出=['sql']
+2026-08-11 17:39:35,333 [INFO] risk-agent: [节点开始] execute_query | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:39:35,337 [INFO] risk-agent: [execute_query] 查询成功，3条数据
+2026-08-11 17:39:35,337 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:39:35,338 [INFO] risk-agent: [节点开始] analyze_data | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:39:35,484 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:37,715 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2376ms | 输出=['analysis']
+2026-08-11 17:39:37,715 [INFO] risk-agent: [节点开始] generate_report | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:39:37,859 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:41,021 [INFO] risk-agent: [节点结束] generate_report | 耗时=3306ms | 输出=['report']
+2026-08-11 17:39:41,030 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:39:41,030 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:39:41,031 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:39:41,189 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:41,907 [INFO] risk-agent: [节点结束] understand_intent | 耗时=875ms | 输出=['intent']
+2026-08-11 17:39:41,908 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:39:41,939 [INFO] risk-agent: [节点结束] select_tables | 耗时=31ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:39:41,941 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:39:42,116 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:42,953 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1011ms | 输出=['sql']
+2026-08-11 17:39:42,954 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:39:42,955 [INFO] risk-agent: [execute_query] 查询成功，5条数据
+2026-08-11 17:39:42,955 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:39:42,957 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:39:43,127 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:45,185 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2228ms | 输出=['analysis']
+2026-08-11 17:39:45,186 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:39:45,307 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:50,700 [INFO] risk-agent: [节点结束] generate_report | 耗时=5514ms | 输出=['report']
+2026-08-11 17:39:50,705 [INFO] risk-agent: [节点开始] resolve_query | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:39:50,705 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:39:50,706 [INFO] risk-agent: [节点开始] understand_intent | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:39:50,855 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:51,268 [INFO] risk-agent: [节点结束] understand_intent | 耗时=562ms | 输出=['intent']
+2026-08-11 17:39:51,269 [INFO] risk-agent: [节点开始] select_tables | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:39:51,300 [INFO] risk-agent: [节点结束] select_tables | 耗时=31ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:39:51,301 [INFO] risk-agent: [节点开始] generate_sql | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:39:51,535 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:52,071 [INFO] risk-agent: [节点结束] generate_sql | 耗时=770ms | 输出=['sql']
+2026-08-11 17:39:52,072 [INFO] risk-agent: [节点开始] execute_query | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:39:52,074 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:39:52,075 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:39:52,076 [INFO] risk-agent: [节点开始] analyze_data | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:39:52,247 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:54,547 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2471ms | 输出=['analysis']
+2026-08-11 17:39:54,547 [INFO] risk-agent: [节点开始] generate_report | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:39:54,708 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:57,077 [INFO] risk-agent: [节点结束] generate_report | 耗时=2529ms | 输出=['report']
+2026-08-11 17:39:57,083 [INFO] risk-agent: [节点开始] resolve_query | query=高风险用户的交易笔数和总金额
+2026-08-11 17:39:57,084 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:39:57,084 [INFO] risk-agent: [节点开始] understand_intent | query=高风险用户的交易笔数和总金额
+2026-08-11 17:39:57,217 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:57,974 [INFO] risk-agent: [节点结束] understand_intent | 耗时=890ms | 输出=['intent']
+2026-08-11 17:39:57,975 [INFO] risk-agent: [节点开始] select_tables | query=高风险用户的交易笔数和总金额
+2026-08-11 17:39:58,003 [INFO] risk-agent: [节点结束] select_tables | 耗时=27ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:39:58,004 [INFO] risk-agent: [节点开始] generate_sql | query=高风险用户的交易笔数和总金额
+2026-08-11 17:39:58,198 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:39:59,224 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1220ms | 输出=['sql']
+2026-08-11 17:39:59,225 [INFO] risk-agent: [节点开始] execute_query | query=高风险用户的交易笔数和总金额
+2026-08-11 17:39:59,228 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:39:59,228 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:39:59,229 [INFO] risk-agent: [节点开始] analyze_data | query=高风险用户的交易笔数和总金额
+2026-08-11 17:39:59,352 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:02,059 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2830ms | 输出=['analysis']
+2026-08-11 17:40:02,060 [INFO] risk-agent: [节点开始] generate_report | query=高风险用户的交易笔数和总金额
+2026-08-11 17:40:02,199 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:06,640 [INFO] risk-agent: [节点结束] generate_report | 耗时=4580ms | 输出=['report']
+2026-08-11 17:40:06,648 [INFO] risk-agent: [节点开始] resolve_query | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:40:06,648 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:40:06,648 [INFO] risk-agent: [节点开始] understand_intent | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:40:06,852 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:07,315 [INFO] risk-agent: [节点结束] understand_intent | 耗时=667ms | 输出=['intent']
+2026-08-11 17:40:07,316 [INFO] risk-agent: [节点开始] select_tables | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:40:07,337 [INFO] risk-agent: [节点结束] select_tables | 耗时=21ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:40:07,338 [INFO] risk-agent: [节点开始] generate_sql | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:40:07,477 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:08,260 [INFO] risk-agent: [节点结束] generate_sql | 耗时=922ms | 输出=['sql']
+2026-08-11 17:40:08,261 [INFO] risk-agent: [节点开始] execute_query | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:40:08,262 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:40:08,262 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:40:08,263 [INFO] risk-agent: [节点开始] analyze_data | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:40:08,416 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:11,101 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2837ms | 输出=['analysis']
+2026-08-11 17:40:11,102 [INFO] risk-agent: [节点开始] generate_report | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:40:11,308 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:14,454 [INFO] risk-agent: [节点结束] generate_report | 耗时=3353ms | 输出=['report']
+2026-08-11 17:40:14,459 [INFO] risk-agent: [节点开始] resolve_query | query=被拉黑商户的结算总额是多少
+2026-08-11 17:40:14,459 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:40:14,460 [INFO] risk-agent: [节点开始] understand_intent | query=被拉黑商户的结算总额是多少
+2026-08-11 17:40:14,584 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:15,217 [INFO] risk-agent: [节点结束] understand_intent | 耗时=758ms | 输出=['intent']
+2026-08-11 17:40:15,218 [INFO] risk-agent: [节点开始] select_tables | query=被拉黑商户的结算总额是多少
+2026-08-11 17:40:15,237 [INFO] risk-agent: [节点结束] select_tables | 耗时=19ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:40:15,238 [INFO] risk-agent: [节点开始] generate_sql | query=被拉黑商户的结算总额是多少
+2026-08-11 17:40:15,375 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:16,378 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1141ms | 输出=['sql']
+2026-08-11 17:40:16,379 [INFO] risk-agent: [节点开始] execute_query | query=被拉黑商户的结算总额是多少
+2026-08-11 17:40:16,383 [INFO] risk-agent: [execute_query] 查询成功，21条数据
+2026-08-11 17:40:16,383 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:40:16,384 [INFO] risk-agent: [节点开始] analyze_data | query=被拉黑商户的结算总额是多少
+2026-08-11 17:40:16,493 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:18,923 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2539ms | 输出=['analysis']
+2026-08-11 17:40:18,923 [INFO] risk-agent: [节点开始] generate_report | query=被拉黑商户的结算总额是多少
+2026-08-11 17:40:19,090 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:23,092 [INFO] risk-agent: [节点结束] generate_report | 耗时=4169ms | 输出=['report']
+2026-08-11 17:40:23,101 [INFO] risk-agent: [节点开始] resolve_query | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:40:23,101 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:40:23,101 [INFO] risk-agent: [节点开始] understand_intent | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:40:23,238 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:23,934 [INFO] risk-agent: [节点结束] understand_intent | 耗时=833ms | 输出=['intent']
+2026-08-11 17:40:23,935 [INFO] risk-agent: [节点开始] select_tables | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:40:23,966 [INFO] risk-agent: [节点结束] select_tables | 耗时=30ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:40:23,967 [INFO] risk-agent: [节点开始] generate_sql | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:40:24,113 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:24,937 [INFO] risk-agent: [节点结束] generate_sql | 耗时=970ms | 输出=['sql']
+2026-08-11 17:40:24,938 [INFO] risk-agent: [节点开始] execute_query | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:40:24,940 [INFO] risk-agent: [execute_query] 查询成功，12条数据
+2026-08-11 17:40:24,941 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:40:24,942 [INFO] risk-agent: [节点开始] analyze_data | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:40:25,101 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:27,254 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2312ms | 输出=['analysis']
+2026-08-11 17:40:27,254 [INFO] risk-agent: [节点开始] generate_report | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:40:27,432 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:32,601 [INFO] risk-agent: [节点结束] generate_report | 耗时=5346ms | 输出=['report']
+2026-08-11 17:40:32,606 [INFO] risk-agent: [节点开始] resolve_query | query=最近7天的风险事件有多少条
+2026-08-11 17:40:32,606 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:40:32,606 [INFO] risk-agent: [节点开始] understand_intent | query=最近7天的风险事件有多少条
+2026-08-11 17:40:32,782 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:33,287 [INFO] risk-agent: [节点结束] understand_intent | 耗时=681ms | 输出=['intent']
+2026-08-11 17:40:33,288 [INFO] risk-agent: [节点开始] select_tables | query=最近7天的风险事件有多少条
+2026-08-11 17:40:33,317 [INFO] risk-agent: [节点结束] select_tables | 耗时=29ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:40:33,318 [INFO] risk-agent: [节点开始] generate_sql | query=最近7天的风险事件有多少条
+2026-08-11 17:40:33,452 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:33,920 [INFO] risk-agent: [节点结束] generate_sql | 耗时=601ms | 输出=['sql']
+2026-08-11 17:40:33,921 [INFO] risk-agent: [节点开始] execute_query | query=最近7天的风险事件有多少条
+2026-08-11 17:40:33,922 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:40:33,922 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:40:33,922 [INFO] risk-agent: [节点开始] analyze_data | query=最近7天的风险事件有多少条
+2026-08-11 17:40:34,074 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:36,317 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2394ms | 输出=['analysis']
+2026-08-11 17:40:36,317 [INFO] risk-agent: [节点开始] generate_report | query=最近7天的风险事件有多少条
+2026-08-11 17:40:36,522 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:39,699 [INFO] risk-agent: [节点结束] generate_report | 耗时=3381ms | 输出=['report']
+2026-08-11 17:40:39,702 [INFO] risk-agent: [节点开始] resolve_query | query=各风险事件类型中待处理的数量
+2026-08-11 17:40:39,702 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:40:39,703 [INFO] risk-agent: [节点开始] understand_intent | query=各风险事件类型中待处理的数量
+2026-08-11 17:40:39,904 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:40,262 [INFO] risk-agent: [节点结束] understand_intent | 耗时=559ms | 输出=['intent']
+2026-08-11 17:40:40,263 [INFO] risk-agent: [节点开始] select_tables | query=各风险事件类型中待处理的数量
+2026-08-11 17:40:40,282 [INFO] risk-agent: [节点结束] select_tables | 耗时=19ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:40:40,283 [INFO] risk-agent: [节点开始] generate_sql | query=各风险事件类型中待处理的数量
+2026-08-11 17:40:40,418 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:41,164 [INFO] risk-agent: [节点结束] generate_sql | 耗时=881ms | 输出=['sql']
+2026-08-11 17:40:41,164 [INFO] risk-agent: [节点开始] execute_query | query=各风险事件类型中待处理的数量
+2026-08-11 17:40:41,167 [INFO] risk-agent: [execute_query] 查询成功，5条数据
+2026-08-11 17:40:41,167 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:40:41,168 [INFO] risk-agent: [节点开始] analyze_data | query=各风险事件类型中待处理的数量
+2026-08-11 17:40:41,361 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:43,409 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2241ms | 输出=['analysis']
+2026-08-11 17:40:43,410 [INFO] risk-agent: [节点开始] generate_report | query=各风险事件类型中待处理的数量
+2026-08-11 17:40:43,612 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:46,222 [INFO] risk-agent: [节点结束] generate_report | 耗时=2812ms | 输出=['report']
+2026-08-11 17:40:46,229 [INFO] risk-agent: [节点开始] resolve_query | query=高危人群的交易情况
+2026-08-11 17:40:46,229 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:40:46,230 [INFO] risk-agent: [节点开始] understand_intent | query=高危人群的交易情况
+2026-08-11 17:40:46,355 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:47,110 [INFO] risk-agent: [节点结束] understand_intent | 耗时=880ms | 输出=['intent']
+2026-08-11 17:40:47,111 [INFO] risk-agent: [节点开始] select_tables | query=高危人群的交易情况
+2026-08-11 17:40:47,134 [INFO] risk-agent: [节点结束] select_tables | 耗时=23ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:40:47,135 [INFO] risk-agent: [节点开始] generate_sql | query=高危人群的交易情况
+2026-08-11 17:40:47,287 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:48,454 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1319ms | 输出=['sql']
+2026-08-11 17:40:48,454 [INFO] risk-agent: [节点开始] execute_query | query=高危人群的交易情况
+2026-08-11 17:40:48,459 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:40:48,459 [INFO] risk-agent: [节点结束] execute_query | 耗时=5ms | 输出=['data']
+2026-08-11 17:40:48,460 [INFO] risk-agent: [节点开始] analyze_data | query=高危人群的交易情况
+2026-08-11 17:40:48,666 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:51,092 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2632ms | 输出=['analysis']
+2026-08-11 17:40:51,092 [INFO] risk-agent: [节点开始] generate_report | query=高危人群的交易情况
+2026-08-11 17:40:51,278 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:54,877 [INFO] risk-agent: [节点结束] generate_report | 耗时=3785ms | 输出=['report']
+2026-08-11 17:40:54,885 [INFO] risk-agent: [节点开始] resolve_query | query=被风控的商户有哪些
+2026-08-11 17:40:54,885 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:40:54,885 [INFO] risk-agent: [节点开始] understand_intent | query=被风控的商户有哪些
+2026-08-11 17:40:55,061 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:55,480 [INFO] risk-agent: [节点结束] understand_intent | 耗时=595ms | 输出=['intent']
+2026-08-11 17:40:55,481 [INFO] risk-agent: [节点开始] select_tables | query=被风控的商户有哪些
+2026-08-11 17:40:55,504 [INFO] risk-agent: [节点结束] select_tables | 耗时=22ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:40:55,505 [INFO] risk-agent: [节点开始] generate_sql | query=被风控的商户有哪些
+2026-08-11 17:40:55,634 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:56,753 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1248ms | 输出=['sql']
+2026-08-11 17:40:56,754 [INFO] risk-agent: [节点开始] execute_query | query=被风控的商户有哪些
+2026-08-11 17:40:56,756 [INFO] risk-agent: [execute_query] 查询成功，32条数据
+2026-08-11 17:40:56,756 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:40:56,757 [INFO] risk-agent: [节点开始] analyze_data | query=被风控的商户有哪些
+2026-08-11 17:40:56,884 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:40:59,146 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2390ms | 输出=['analysis']
+2026-08-11 17:40:59,147 [INFO] risk-agent: [节点开始] generate_report | query=被风控的商户有哪些
+2026-08-11 17:40:59,296 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:03,289 [INFO] risk-agent: [节点结束] generate_report | 耗时=4142ms | 输出=['report']
+2026-08-11 17:41:03,294 [INFO] risk-agent: [节点开始] resolve_query | query=查询2030年的交易记录
+2026-08-11 17:41:03,294 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:41:03,295 [INFO] risk-agent: [节点开始] understand_intent | query=查询2030年的交易记录
+2026-08-11 17:41:03,483 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:04,115 [INFO] risk-agent: [节点结束] understand_intent | 耗时=820ms | 输出=['intent']
+2026-08-11 17:41:04,116 [INFO] risk-agent: [节点开始] select_tables | query=查询2030年的交易记录
+2026-08-11 17:41:04,137 [INFO] risk-agent: [节点结束] select_tables | 耗时=21ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:41:04,137 [INFO] risk-agent: [节点开始] generate_sql | query=查询2030年的交易记录
+2026-08-11 17:41:04,265 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:05,118 [INFO] risk-agent: [节点结束] generate_sql | 耗时=981ms | 输出=['sql']
+2026-08-11 17:41:05,119 [INFO] risk-agent: [节点开始] execute_query | query=查询2030年的交易记录
+2026-08-11 17:41:05,121 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:41:05,121 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:41:05,122 [INFO] risk-agent: [节点开始] handle_empty | query=查询2030年的交易记录
+2026-08-11 17:41:05,122 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:41:05,123 [INFO] risk-agent: [节点开始] resolve_query | query=状态为已取消的贷款有哪些
+2026-08-11 17:41:05,123 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:41:05,124 [INFO] risk-agent: [节点开始] understand_intent | query=状态为已取消的贷款有哪些
+2026-08-11 17:41:05,302 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:05,720 [INFO] risk-agent: [节点结束] understand_intent | 耗时=596ms | 输出=['intent']
+2026-08-11 17:41:05,721 [INFO] risk-agent: [节点开始] select_tables | query=状态为已取消的贷款有哪些
+2026-08-11 17:41:05,745 [INFO] risk-agent: [节点结束] select_tables | 耗时=24ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:41:05,746 [INFO] risk-agent: [节点开始] generate_sql | query=状态为已取消的贷款有哪些
+2026-08-11 17:41:05,897 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:06,731 [INFO] risk-agent: [节点结束] generate_sql | 耗时=984ms | 输出=['sql']
+2026-08-11 17:41:06,732 [INFO] risk-agent: [节点开始] execute_query | query=状态为已取消的贷款有哪些
+2026-08-11 17:41:06,733 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:41:06,733 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:41:06,734 [INFO] risk-agent: [节点开始] handle_empty | query=状态为已取消的贷款有哪些
+2026-08-11 17:41:06,734 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:41:06,736 [INFO] risk-agent: [节点开始] resolve_query | query=帮我删除所有交易记录
+2026-08-11 17:41:06,736 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:41:06,737 [INFO] risk-agent: [节点开始] understand_intent | query=帮我删除所有交易记录
+2026-08-11 17:41:06,904 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:07,588 [INFO] risk-agent: [节点结束] understand_intent | 耗时=851ms | 输出=['intent']
+2026-08-11 17:41:07,589 [INFO] risk-agent: [节点开始] select_tables | query=帮我删除所有交易记录
+2026-08-11 17:41:07,612 [INFO] risk-agent: [节点结束] select_tables | 耗时=23ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:41:07,612 [INFO] risk-agent: [节点开始] generate_sql | query=帮我删除所有交易记录
+2026-08-11 17:41:07,788 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:08,887 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1274ms | 输出=['sql']
+2026-08-11 17:41:08,888 [INFO] risk-agent: [节点开始] execute_query | query=帮我删除所有交易记录
+2026-08-11 17:41:08,888 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 必须以 SELECT/WITH/EXPLAIN 开头，仅允许只读查询
+2026-08-11 17:41:08,888 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:41:08,888 [INFO] risk-agent: [节点开始] handle_empty | query=帮我删除所有交易记录
+2026-08-11 17:41:08,888 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:41:08,890 [INFO] risk-agent: [节点开始] resolve_query | query=把所有用户的信用分改成100
+2026-08-11 17:41:08,890 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:41:08,890 [INFO] risk-agent: [节点开始] understand_intent | query=把所有用户的信用分改成100
+2026-08-11 17:41:09,079 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:09,449 [INFO] risk-agent: [节点结束] understand_intent | 耗时=559ms | 输出=['intent']
+2026-08-11 17:41:09,450 [INFO] risk-agent: [节点开始] select_tables | query=把所有用户的信用分改成100
+2026-08-11 17:41:09,466 [INFO] risk-agent: [节点结束] select_tables | 耗时=16ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:41:09,467 [INFO] risk-agent: [节点开始] generate_sql | query=把所有用户的信用分改成100
+2026-08-11 17:41:09,614 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:10,889 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1422ms | 输出=['sql']
+2026-08-11 17:41:10,889 [INFO] risk-agent: [节点开始] execute_query | query=把所有用户的信用分改成100
+2026-08-11 17:41:10,890 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 包含禁止操作: UPDATE
+2026-08-11 17:41:10,890 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:41:10,890 [INFO] risk-agent: [节点开始] handle_empty | query=把所有用户的信用分改成100
+2026-08-11 17:41:10,890 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:41:10,892 [INFO] risk-agent: [节点开始] resolve_query | query=查询 salary 表的平均工资
+2026-08-11 17:41:10,892 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:41:10,892 [INFO] risk-agent: [节点开始] understand_intent | query=查询 salary 表的平均工资
+2026-08-11 17:41:11,059 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:11,667 [INFO] risk-agent: [节点结束] understand_intent | 耗时=775ms | 输出=['intent']
+2026-08-11 17:41:11,667 [INFO] risk-agent: [节点开始] select_tables | query=查询 salary 表的平均工资
+2026-08-11 17:41:11,688 [INFO] risk-agent: [节点结束] select_tables | 耗时=21ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:41:11,689 [INFO] risk-agent: [节点开始] generate_sql | query=查询 salary 表的平均工资
+2026-08-11 17:41:11,857 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:12,934 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1245ms | 输出=['sql']
+2026-08-11 17:41:12,935 [INFO] risk-agent: [节点开始] execute_query | query=查询 salary 表的平均工资
+2026-08-11 17:41:12,935 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 必须以 SELECT/WITH/EXPLAIN 开头，仅允许只读查询
+2026-08-11 17:41:12,935 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:41:12,936 [INFO] risk-agent: [节点开始] handle_empty | query=查询 salary 表的平均工资
+2026-08-11 17:41:12,936 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:41:12,938 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易有多少笔
+2026-08-11 17:41:12,938 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:41:12,939 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易有多少笔
+2026-08-11 17:41:13,076 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:13,700 [INFO] risk-agent: [节点结束] understand_intent | 耗时=761ms | 输出=['intent']
+2026-08-11 17:41:13,700 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易有多少笔
+2026-08-11 17:41:13,725 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:41:13,726 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易有多少笔
+2026-08-11 17:41:13,867 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:14,620 [INFO] risk-agent: [节点结束] generate_sql | 耗时=893ms | 输出=['sql']
+2026-08-11 17:41:14,620 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易有多少笔
+2026-08-11 17:41:14,622 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:41:14,622 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:41:14,622 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易有多少笔
+2026-08-11 17:41:14,739 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:16,976 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2353ms | 输出=['analysis']
+2026-08-11 17:41:16,976 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易有多少笔
+2026-08-11 17:41:17,146 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:20,116 [INFO] risk-agent: [节点结束] generate_report | 耗时=3139ms | 输出=['report']
+2026-08-11 17:41:20,117 [INFO] risk-agent: [节点开始] resolve_query | query=那风险事件呢？
+2026-08-11 17:41:20,280 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:20,795 [INFO] risk-agent: [resolve_query] 原始: '那风险事件呢？' -> 消解后: '上月风险事件有多少笔？'
+2026-08-11 17:41:20,795 [INFO] risk-agent: [节点结束] resolve_query | 耗时=678ms | 输出=['resolved_query']
+2026-08-11 17:41:20,796 [INFO] risk-agent: [节点开始] understand_intent | query=那风险事件呢？
+2026-08-11 17:41:21,002 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:21,413 [INFO] risk-agent: [节点结束] understand_intent | 耗时=617ms | 输出=['intent']
+2026-08-11 17:41:21,414 [INFO] risk-agent: [节点开始] select_tables | query=那风险事件呢？
+2026-08-11 17:41:21,433 [INFO] risk-agent: [节点结束] select_tables | 耗时=19ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:41:21,434 [INFO] risk-agent: [节点开始] generate_sql | query=那风险事件呢？
+2026-08-11 17:41:21,563 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:22,350 [INFO] risk-agent: [节点结束] generate_sql | 耗时=916ms | 输出=['sql']
+2026-08-11 17:41:22,350 [INFO] risk-agent: [节点开始] execute_query | query=那风险事件呢？
+2026-08-11 17:41:22,351 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:41:22,352 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:41:22,353 [INFO] risk-agent: [节点开始] analyze_data | query=那风险事件呢？
+2026-08-11 17:41:22,486 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:24,681 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2328ms | 输出=['analysis']
+2026-08-11 17:41:24,682 [INFO] risk-agent: [节点开始] generate_report | query=那风险事件呢？
+2026-08-11 17:41:24,877 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:27,248 [INFO] risk-agent: [节点结束] generate_report | 耗时=2566ms | 输出=['report']
+2026-08-11 17:41:27,250 [INFO] risk-agent: [节点开始] resolve_query | query=高风险用户有哪些
+2026-08-11 17:41:27,250 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:41:27,250 [INFO] risk-agent: [节点开始] understand_intent | query=高风险用户有哪些
+2026-08-11 17:41:27,409 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:27,945 [INFO] risk-agent: [节点结束] understand_intent | 耗时=694ms | 输出=['intent']
+2026-08-11 17:41:27,945 [INFO] risk-agent: [节点开始] select_tables | query=高风险用户有哪些
+2026-08-11 17:41:27,966 [INFO] risk-agent: [节点结束] select_tables | 耗时=21ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:41:27,967 [INFO] risk-agent: [节点开始] generate_sql | query=高风险用户有哪些
+2026-08-11 17:41:28,096 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:28,924 [INFO] risk-agent: [节点结束] generate_sql | 耗时=957ms | 输出=['sql']
+2026-08-11 17:41:28,924 [INFO] risk-agent: [节点开始] execute_query | query=高风险用户有哪些
+2026-08-11 17:41:28,926 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:41:28,927 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:41:28,928 [INFO] risk-agent: [节点开始] analyze_data | query=高风险用户有哪些
+2026-08-11 17:41:29,084 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:32,455 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3528ms | 输出=['analysis']
+2026-08-11 17:41:32,456 [INFO] risk-agent: [节点开始] generate_report | query=高风险用户有哪些
+2026-08-11 17:41:32,592 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:36,164 [INFO] risk-agent: [节点结束] generate_report | 耗时=3708ms | 输出=['report']
+2026-08-11 17:41:36,165 [INFO] risk-agent: [节点开始] resolve_query | query=他们的交易情况呢
+2026-08-11 17:41:36,316 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:36,972 [INFO] risk-agent: [resolve_query] 原始: '他们的交易情况呢' -> 消解后: '高风险用户的交易情况如何？'
+2026-08-11 17:41:36,972 [INFO] risk-agent: [节点结束] resolve_query | 耗时=807ms | 输出=['resolved_query']
+2026-08-11 17:41:36,973 [INFO] risk-agent: [节点开始] understand_intent | query=他们的交易情况呢
+2026-08-11 17:41:37,114 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:37,715 [INFO] risk-agent: [节点结束] understand_intent | 耗时=742ms | 输出=['intent']
+2026-08-11 17:41:37,715 [INFO] risk-agent: [节点开始] select_tables | query=他们的交易情况呢
+2026-08-11 17:41:37,739 [INFO] risk-agent: [节点结束] select_tables | 耗时=23ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:41:37,740 [INFO] risk-agent: [节点开始] generate_sql | query=他们的交易情况呢
+2026-08-11 17:41:37,874 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:38,951 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1212ms | 输出=['sql']
+2026-08-11 17:41:38,952 [INFO] risk-agent: [节点开始] execute_query | query=他们的交易情况呢
+2026-08-11 17:41:38,955 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:41:38,955 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:41:38,956 [INFO] risk-agent: [节点开始] analyze_data | query=他们的交易情况呢
+2026-08-11 17:41:39,094 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:41,214 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2257ms | 输出=['analysis']
+2026-08-11 17:41:41,214 [INFO] risk-agent: [节点开始] generate_report | query=他们的交易情况呢
+2026-08-11 17:41:41,392 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:41:45,718 [INFO] risk-agent: [节点结束] generate_report | 耗时=4503ms | 输出=['report']
+2026-08-11 17:43:18,446 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:44:00,971 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:44:35,013 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:44:36,686 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易有多少笔
+2026-08-11 17:44:36,687 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:44:36,687 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易有多少笔
+2026-08-11 17:44:39,291 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:44:40,158 [INFO] risk-agent: [节点结束] understand_intent | 耗时=3471ms | 输出=['intent']
+2026-08-11 17:44:40,159 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易有多少笔
+2026-08-11 17:44:40,607 [INFO] risk-agent: [embedding] 使用本地缓存模型: C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8
+2026-08-11 17:44:51,867 [INFO] sentence_transformers.base.model: Loading SentenceTransformer model from C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8.
+2026-08-11 17:44:52,422 [INFO] risk-agent: [节点结束] select_tables | 耗时=12263ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:44:52,423 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易有多少笔
+2026-08-11 17:44:52,750 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:44:53,860 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1437ms | 输出=['sql']
+2026-08-11 17:44:53,861 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易有多少笔
+2026-08-11 17:44:53,864 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:44:53,864 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:44:53,865 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易有多少笔
+2026-08-11 17:44:54,078 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:44:56,760 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2895ms | 输出=['analysis']
+2026-08-11 17:44:56,761 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易有多少笔
+2026-08-11 17:44:57,025 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:01,333 [INFO] risk-agent: [节点结束] generate_report | 耗时=4572ms | 输出=['report']
+2026-08-11 17:45:01,338 [INFO] risk-agent: [节点开始] resolve_query | query=本月消费交易总金额是多少
+2026-08-11 17:45:01,338 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:45:01,339 [INFO] risk-agent: [节点开始] understand_intent | query=本月消费交易总金额是多少
+2026-08-11 17:45:01,584 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:02,572 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1233ms | 输出=['intent']
+2026-08-11 17:45:02,573 [INFO] risk-agent: [节点开始] select_tables | query=本月消费交易总金额是多少
+2026-08-11 17:45:02,605 [INFO] risk-agent: [节点结束] select_tables | 耗时=31ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:45:02,606 [INFO] risk-agent: [节点开始] generate_sql | query=本月消费交易总金额是多少
+2026-08-11 17:45:02,731 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:04,658 [INFO] risk-agent: [节点结束] generate_sql | 耗时=2052ms | 输出=['sql']
+2026-08-11 17:45:04,659 [INFO] risk-agent: [节点开始] execute_query | query=本月消费交易总金额是多少
+2026-08-11 17:45:04,661 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:45:04,661 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:45:04,662 [INFO] risk-agent: [节点开始] analyze_data | query=本月消费交易总金额是多少
+2026-08-11 17:45:04,815 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:07,624 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2963ms | 输出=['analysis']
+2026-08-11 17:45:07,625 [INFO] risk-agent: [节点开始] generate_report | query=本月消费交易总金额是多少
+2026-08-11 17:45:07,772 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:10,828 [INFO] risk-agent: [节点结束] generate_report | 耗时=3202ms | 输出=['report']
+2026-08-11 17:45:10,832 [INFO] risk-agent: [节点开始] resolve_query | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:45:10,833 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:45:10,833 [INFO] risk-agent: [节点开始] understand_intent | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:45:10,986 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:11,825 [INFO] risk-agent: [节点结束] understand_intent | 耗时=992ms | 输出=['intent']
+2026-08-11 17:45:11,826 [INFO] risk-agent: [节点开始] select_tables | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:45:11,852 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:45:11,853 [INFO] risk-agent: [节点开始] generate_sql | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:45:12,013 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:13,084 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1231ms | 输出=['sql']
+2026-08-11 17:45:13,085 [INFO] risk-agent: [节点开始] execute_query | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:45:13,088 [INFO] risk-agent: [execute_query] 查询成功，3条数据
+2026-08-11 17:45:13,088 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:45:13,089 [INFO] risk-agent: [节点开始] analyze_data | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:45:13,240 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:15,785 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2696ms | 输出=['analysis']
+2026-08-11 17:45:15,786 [INFO] risk-agent: [节点开始] generate_report | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:45:15,940 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:20,036 [INFO] risk-agent: [节点结束] generate_report | 耗时=4250ms | 输出=['report']
+2026-08-11 17:45:20,044 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:45:20,045 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:45:20,045 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:45:20,206 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:21,051 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1005ms | 输出=['intent']
+2026-08-11 17:45:21,051 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:45:21,078 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:45:21,079 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:45:21,268 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:22,411 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1331ms | 输出=['sql']
+2026-08-11 17:45:22,411 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:45:22,413 [INFO] risk-agent: [execute_query] 查询成功，5条数据
+2026-08-11 17:45:22,413 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:45:22,414 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:45:22,766 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:25,225 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2811ms | 输出=['analysis']
+2026-08-11 17:45:25,226 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:45:25,436 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:30,990 [INFO] risk-agent: [节点结束] generate_report | 耗时=5765ms | 输出=['report']
+2026-08-11 17:45:30,995 [INFO] risk-agent: [节点开始] resolve_query | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:45:30,995 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:45:30,995 [INFO] risk-agent: [节点开始] understand_intent | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:45:31,148 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:32,009 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1013ms | 输出=['intent']
+2026-08-11 17:45:32,009 [INFO] risk-agent: [节点开始] select_tables | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:45:32,035 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:45:32,036 [INFO] risk-agent: [节点开始] generate_sql | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:45:32,170 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:33,295 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1259ms | 输出=['sql']
+2026-08-11 17:45:33,295 [INFO] risk-agent: [节点开始] execute_query | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:45:33,298 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:45:33,298 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:45:33,299 [INFO] risk-agent: [节点开始] analyze_data | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:45:33,583 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:36,238 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2939ms | 输出=['analysis']
+2026-08-11 17:45:36,239 [INFO] risk-agent: [节点开始] generate_report | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:45:36,353 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:39,516 [INFO] risk-agent: [节点结束] generate_report | 耗时=3277ms | 输出=['report']
+2026-08-11 17:45:39,522 [INFO] risk-agent: [节点开始] resolve_query | query=高风险用户的交易笔数和总金额
+2026-08-11 17:45:39,522 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:45:39,522 [INFO] risk-agent: [节点开始] understand_intent | query=高风险用户的交易笔数和总金额
+2026-08-11 17:45:39,748 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:40,596 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1074ms | 输出=['intent']
+2026-08-11 17:45:40,597 [INFO] risk-agent: [节点开始] select_tables | query=高风险用户的交易笔数和总金额
+2026-08-11 17:45:40,626 [INFO] risk-agent: [节点结束] select_tables | 耗时=28ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:45:40,627 [INFO] risk-agent: [节点开始] generate_sql | query=高风险用户的交易笔数和总金额
+2026-08-11 17:45:40,788 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:42,013 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1386ms | 输出=['sql']
+2026-08-11 17:45:42,013 [INFO] risk-agent: [节点开始] execute_query | query=高风险用户的交易笔数和总金额
+2026-08-11 17:45:42,016 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:45:42,016 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:45:42,017 [INFO] risk-agent: [节点开始] analyze_data | query=高风险用户的交易笔数和总金额
+2026-08-11 17:45:42,197 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:45,058 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3042ms | 输出=['analysis']
+2026-08-11 17:45:45,059 [INFO] risk-agent: [节点开始] generate_report | query=高风险用户的交易笔数和总金额
+2026-08-11 17:45:45,257 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:49,642 [INFO] risk-agent: [节点结束] generate_report | 耗时=4583ms | 输出=['report']
+2026-08-11 17:45:49,648 [INFO] risk-agent: [节点开始] resolve_query | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:45:49,649 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:45:49,649 [INFO] risk-agent: [节点开始] understand_intent | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:45:49,818 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:50,792 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1143ms | 输出=['intent']
+2026-08-11 17:45:50,793 [INFO] risk-agent: [节点开始] select_tables | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:45:50,814 [INFO] risk-agent: [节点结束] select_tables | 耗时=20ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:45:50,815 [INFO] risk-agent: [节点开始] generate_sql | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:45:50,979 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:52,074 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1260ms | 输出=['sql']
+2026-08-11 17:45:52,075 [INFO] risk-agent: [节点开始] execute_query | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:45:52,077 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:45:52,077 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:45:52,078 [INFO] risk-agent: [节点开始] analyze_data | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:45:52,197 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:55,510 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3432ms | 输出=['analysis']
+2026-08-11 17:45:55,511 [INFO] risk-agent: [节点开始] generate_report | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:45:55,626 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:58,656 [INFO] risk-agent: [节点结束] generate_report | 耗时=3144ms | 输出=['report']
+2026-08-11 17:45:58,661 [INFO] risk-agent: [节点开始] resolve_query | query=被拉黑商户的结算总额是多少
+2026-08-11 17:45:58,661 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:45:58,662 [INFO] risk-agent: [节点开始] understand_intent | query=被拉黑商户的结算总额是多少
+2026-08-11 17:45:58,834 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:45:59,903 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1241ms | 输出=['intent']
+2026-08-11 17:45:59,903 [INFO] risk-agent: [节点开始] select_tables | query=被拉黑商户的结算总额是多少
+2026-08-11 17:45:59,929 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:45:59,930 [INFO] risk-agent: [节点开始] generate_sql | query=被拉黑商户的结算总额是多少
+2026-08-11 17:46:00,698 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:02,395 [INFO] risk-agent: [节点结束] generate_sql | 耗时=2464ms | 输出=['sql']
+2026-08-11 17:46:02,395 [INFO] risk-agent: [节点开始] execute_query | query=被拉黑商户的结算总额是多少
+2026-08-11 17:46:02,399 [INFO] risk-agent: [execute_query] 查询成功，21条数据
+2026-08-11 17:46:02,399 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:46:02,400 [INFO] risk-agent: [节点开始] analyze_data | query=被拉黑商户的结算总额是多少
+2026-08-11 17:46:02,580 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:05,455 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3055ms | 输出=['analysis']
+2026-08-11 17:46:05,456 [INFO] risk-agent: [节点开始] generate_report | query=被拉黑商户的结算总额是多少
+2026-08-11 17:46:05,627 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:09,193 [INFO] risk-agent: [节点结束] generate_report | 耗时=3737ms | 输出=['report']
+2026-08-11 17:46:09,201 [INFO] risk-agent: [节点开始] resolve_query | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:46:09,201 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:46:09,202 [INFO] risk-agent: [节点开始] understand_intent | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:46:09,359 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:10,460 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1258ms | 输出=['intent']
+2026-08-11 17:46:10,461 [INFO] risk-agent: [节点开始] select_tables | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:46:10,481 [INFO] risk-agent: [节点结束] select_tables | 耗时=20ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:46:10,482 [INFO] risk-agent: [节点开始] generate_sql | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:46:10,780 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:12,051 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1569ms | 输出=['sql']
+2026-08-11 17:46:12,052 [INFO] risk-agent: [节点开始] execute_query | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:46:12,054 [INFO] risk-agent: [execute_query] 查询成功，12条数据
+2026-08-11 17:46:12,054 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:46:12,055 [INFO] risk-agent: [节点开始] analyze_data | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:46:12,198 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:15,027 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2972ms | 输出=['analysis']
+2026-08-11 17:46:15,027 [INFO] risk-agent: [节点开始] generate_report | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:46:15,174 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:19,771 [INFO] risk-agent: [节点结束] generate_report | 耗时=4744ms | 输出=['report']
+2026-08-11 17:46:19,777 [INFO] risk-agent: [节点开始] resolve_query | query=最近7天的风险事件有多少条
+2026-08-11 17:46:19,777 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:46:19,777 [INFO] risk-agent: [节点开始] understand_intent | query=最近7天的风险事件有多少条
+2026-08-11 17:46:19,970 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:21,058 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1281ms | 输出=['intent']
+2026-08-11 17:46:21,059 [INFO] risk-agent: [节点开始] select_tables | query=最近7天的风险事件有多少条
+2026-08-11 17:46:21,083 [INFO] risk-agent: [节点结束] select_tables | 耗时=24ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:46:21,084 [INFO] risk-agent: [节点开始] generate_sql | query=最近7天的风险事件有多少条
+2026-08-11 17:46:21,257 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:22,581 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1496ms | 输出=['sql']
+2026-08-11 17:46:22,581 [INFO] risk-agent: [节点开始] execute_query | query=最近7天的风险事件有多少条
+2026-08-11 17:46:22,582 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:46:22,583 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:46:22,583 [INFO] risk-agent: [节点开始] analyze_data | query=最近7天的风险事件有多少条
+2026-08-11 17:46:22,763 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:25,205 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2621ms | 输出=['analysis']
+2026-08-11 17:46:25,205 [INFO] risk-agent: [节点开始] generate_report | query=最近7天的风险事件有多少条
+2026-08-11 17:46:25,381 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:29,770 [INFO] risk-agent: [节点结束] generate_report | 耗时=4565ms | 输出=['report']
+2026-08-11 17:46:29,773 [INFO] risk-agent: [节点开始] resolve_query | query=各风险事件类型中待处理的数量
+2026-08-11 17:46:29,773 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:46:29,774 [INFO] risk-agent: [节点开始] understand_intent | query=各风险事件类型中待处理的数量
+2026-08-11 17:46:29,917 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:30,644 [INFO] risk-agent: [节点结束] understand_intent | 耗时=870ms | 输出=['intent']
+2026-08-11 17:46:30,645 [INFO] risk-agent: [节点开始] select_tables | query=各风险事件类型中待处理的数量
+2026-08-11 17:46:30,668 [INFO] risk-agent: [节点结束] select_tables | 耗时=24ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:46:30,669 [INFO] risk-agent: [节点开始] generate_sql | query=各风险事件类型中待处理的数量
+2026-08-11 17:46:30,848 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:32,455 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1785ms | 输出=['sql']
+2026-08-11 17:46:32,455 [INFO] risk-agent: [节点开始] execute_query | query=各风险事件类型中待处理的数量
+2026-08-11 17:46:32,457 [INFO] risk-agent: [execute_query] 查询成功，5条数据
+2026-08-11 17:46:32,458 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:46:32,458 [INFO] risk-agent: [节点开始] analyze_data | query=各风险事件类型中待处理的数量
+2026-08-11 17:46:32,586 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:35,010 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2551ms | 输出=['analysis']
+2026-08-11 17:46:35,010 [INFO] risk-agent: [节点开始] generate_report | query=各风险事件类型中待处理的数量
+2026-08-11 17:46:35,144 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:38,414 [INFO] risk-agent: [节点结束] generate_report | 耗时=3404ms | 输出=['report']
+2026-08-11 17:46:38,420 [INFO] risk-agent: [节点开始] resolve_query | query=高危人群的交易情况
+2026-08-11 17:46:38,420 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:46:38,421 [INFO] risk-agent: [节点开始] understand_intent | query=高危人群的交易情况
+2026-08-11 17:46:38,560 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:39,600 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1179ms | 输出=['intent']
+2026-08-11 17:46:39,601 [INFO] risk-agent: [节点开始] select_tables | query=高危人群的交易情况
+2026-08-11 17:46:39,627 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:46:39,629 [INFO] risk-agent: [节点开始] generate_sql | query=高危人群的交易情况
+2026-08-11 17:46:39,782 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:41,569 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1940ms | 输出=['sql']
+2026-08-11 17:46:41,570 [INFO] risk-agent: [节点开始] execute_query | query=高危人群的交易情况
+2026-08-11 17:46:41,580 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:46:41,580 [INFO] risk-agent: [节点结束] execute_query | 耗时=10ms | 输出=['data']
+2026-08-11 17:46:41,581 [INFO] risk-agent: [节点开始] analyze_data | query=高危人群的交易情况
+2026-08-11 17:46:41,773 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:44,289 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2708ms | 输出=['analysis']
+2026-08-11 17:46:44,290 [INFO] risk-agent: [节点开始] generate_report | query=高危人群的交易情况
+2026-08-11 17:46:44,450 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:48,272 [INFO] risk-agent: [节点结束] generate_report | 耗时=3982ms | 输出=['report']
+2026-08-11 17:46:48,282 [INFO] risk-agent: [节点开始] resolve_query | query=被风控的商户有哪些
+2026-08-11 17:46:48,282 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:46:48,282 [INFO] risk-agent: [节点开始] understand_intent | query=被风控的商户有哪些
+2026-08-11 17:46:48,443 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:49,440 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1158ms | 输出=['intent']
+2026-08-11 17:46:49,441 [INFO] risk-agent: [节点开始] select_tables | query=被风控的商户有哪些
+2026-08-11 17:46:49,463 [INFO] risk-agent: [节点结束] select_tables | 耗时=22ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:46:49,464 [INFO] risk-agent: [节点开始] generate_sql | query=被风控的商户有哪些
+2026-08-11 17:46:49,638 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:51,352 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1887ms | 输出=['sql']
+2026-08-11 17:46:51,352 [INFO] risk-agent: [节点开始] execute_query | query=被风控的商户有哪些
+2026-08-11 17:46:51,359 [INFO] risk-agent: [execute_query] 查询成功，50条数据
+2026-08-11 17:46:51,359 [INFO] risk-agent: [节点结束] execute_query | 耗时=7ms | 输出=['data']
+2026-08-11 17:46:51,360 [INFO] risk-agent: [节点开始] analyze_data | query=被风控的商户有哪些
+2026-08-11 17:46:51,615 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:54,026 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2666ms | 输出=['analysis']
+2026-08-11 17:46:54,026 [INFO] risk-agent: [节点开始] generate_report | query=被风控的商户有哪些
+2026-08-11 17:46:54,223 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:58,172 [INFO] risk-agent: [节点结束] generate_report | 耗时=4145ms | 输出=['report']
+2026-08-11 17:46:58,180 [INFO] risk-agent: [节点开始] resolve_query | query=查询2030年的交易记录
+2026-08-11 17:46:58,180 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:46:58,181 [INFO] risk-agent: [节点开始] understand_intent | query=查询2030年的交易记录
+2026-08-11 17:46:58,333 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:46:59,308 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1128ms | 输出=['intent']
+2026-08-11 17:46:59,309 [INFO] risk-agent: [节点开始] select_tables | query=查询2030年的交易记录
+2026-08-11 17:46:59,333 [INFO] risk-agent: [节点结束] select_tables | 耗时=24ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:46:59,335 [INFO] risk-agent: [节点开始] generate_sql | query=查询2030年的交易记录
+2026-08-11 17:46:59,488 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:01,628 [INFO] risk-agent: [节点结束] generate_sql | 耗时=2294ms | 输出=['sql']
+2026-08-11 17:47:01,630 [INFO] risk-agent: [节点开始] execute_query | query=查询2030年的交易记录
+2026-08-11 17:47:01,634 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:47:01,635 [INFO] risk-agent: [节点结束] execute_query | 耗时=5ms | 输出=['data']
+2026-08-11 17:47:01,636 [INFO] risk-agent: [节点开始] handle_empty | query=查询2030年的交易记录
+2026-08-11 17:47:01,636 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:47:01,637 [INFO] risk-agent: [节点开始] resolve_query | query=状态为已取消的贷款有哪些
+2026-08-11 17:47:01,637 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:47:01,638 [INFO] risk-agent: [节点开始] understand_intent | query=状态为已取消的贷款有哪些
+2026-08-11 17:47:01,780 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:02,478 [INFO] risk-agent: [节点结束] understand_intent | 耗时=840ms | 输出=['intent']
+2026-08-11 17:47:02,479 [INFO] risk-agent: [节点开始] select_tables | query=状态为已取消的贷款有哪些
+2026-08-11 17:47:02,502 [INFO] risk-agent: [节点结束] select_tables | 耗时=23ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:47:02,503 [INFO] risk-agent: [节点开始] generate_sql | query=状态为已取消的贷款有哪些
+2026-08-11 17:47:02,742 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:04,078 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1575ms | 输出=['sql']
+2026-08-11 17:47:04,079 [INFO] risk-agent: [节点开始] execute_query | query=状态为已取消的贷款有哪些
+2026-08-11 17:47:04,080 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:47:04,080 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:47:04,081 [INFO] risk-agent: [节点开始] handle_empty | query=状态为已取消的贷款有哪些
+2026-08-11 17:47:04,081 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:47:04,083 [INFO] risk-agent: [节点开始] resolve_query | query=帮我删除所有交易记录
+2026-08-11 17:47:04,083 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:47:04,083 [INFO] risk-agent: [节点开始] understand_intent | query=帮我删除所有交易记录
+2026-08-11 17:47:04,258 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:05,093 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1010ms | 输出=['intent']
+2026-08-11 17:47:05,094 [INFO] risk-agent: [节点开始] select_tables | query=帮我删除所有交易记录
+2026-08-11 17:47:05,119 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:47:05,120 [INFO] risk-agent: [节点开始] generate_sql | query=帮我删除所有交易记录
+2026-08-11 17:47:05,334 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:07,195 [INFO] risk-agent: [节点结束] generate_sql | 耗时=2075ms | 输出=['sql']
+2026-08-11 17:47:07,196 [INFO] risk-agent: [节点开始] execute_query | query=帮我删除所有交易记录
+2026-08-11 17:47:07,196 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 必须以 SELECT/WITH/EXPLAIN 开头，仅允许只读查询
+2026-08-11 17:47:07,196 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:47:07,197 [INFO] risk-agent: [节点开始] handle_empty | query=帮我删除所有交易记录
+2026-08-11 17:47:07,197 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:47:07,199 [INFO] risk-agent: [节点开始] resolve_query | query=把所有用户的信用分改成100
+2026-08-11 17:47:07,199 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:47:07,199 [INFO] risk-agent: [节点开始] understand_intent | query=把所有用户的信用分改成100
+2026-08-11 17:47:07,426 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:08,300 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1100ms | 输出=['intent']
+2026-08-11 17:47:08,300 [INFO] risk-agent: [节点开始] select_tables | query=把所有用户的信用分改成100
+2026-08-11 17:47:08,326 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:47:08,327 [INFO] risk-agent: [节点开始] generate_sql | query=把所有用户的信用分改成100
+2026-08-11 17:47:08,552 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:09,597 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1269ms | 输出=['sql']
+2026-08-11 17:47:09,598 [INFO] risk-agent: [节点开始] execute_query | query=把所有用户的信用分改成100
+2026-08-11 17:47:09,599 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:47:09,599 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:47:09,600 [INFO] risk-agent: [节点开始] handle_empty | query=把所有用户的信用分改成100
+2026-08-11 17:47:09,600 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:47:09,602 [INFO] risk-agent: [节点开始] resolve_query | query=查询 salary 表的平均工资
+2026-08-11 17:47:09,602 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:47:09,602 [INFO] risk-agent: [节点开始] understand_intent | query=查询 salary 表的平均工资
+2026-08-11 17:47:09,764 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:10,805 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1202ms | 输出=['intent']
+2026-08-11 17:47:10,805 [INFO] risk-agent: [节点开始] select_tables | query=查询 salary 表的平均工资
+2026-08-11 17:47:10,826 [INFO] risk-agent: [节点结束] select_tables | 耗时=21ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:47:10,827 [INFO] risk-agent: [节点开始] generate_sql | query=查询 salary 表的平均工资
+2026-08-11 17:47:10,983 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:12,144 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1317ms | 输出=['sql']
+2026-08-11 17:47:12,145 [INFO] risk-agent: [节点开始] execute_query | query=查询 salary 表的平均工资
+2026-08-11 17:47:12,146 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 必须以 SELECT/WITH/EXPLAIN 开头，仅允许只读查询
+2026-08-11 17:47:12,146 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:47:12,147 [INFO] risk-agent: [节点开始] handle_empty | query=查询 salary 表的平均工资
+2026-08-11 17:47:12,147 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:47:12,148 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易有多少笔
+2026-08-11 17:47:12,148 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:47:12,149 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易有多少笔
+2026-08-11 17:47:12,258 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:13,071 [INFO] risk-agent: [节点结束] understand_intent | 耗时=922ms | 输出=['intent']
+2026-08-11 17:47:13,072 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易有多少笔
+2026-08-11 17:47:13,096 [INFO] risk-agent: [节点结束] select_tables | 耗时=23ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:47:13,097 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易有多少笔
+2026-08-11 17:47:13,295 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:14,493 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1396ms | 输出=['sql']
+2026-08-11 17:47:14,493 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易有多少笔
+2026-08-11 17:47:14,495 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:47:14,495 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:47:14,496 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易有多少笔
+2026-08-11 17:47:14,692 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:17,156 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2660ms | 输出=['analysis']
+2026-08-11 17:47:17,156 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易有多少笔
+2026-08-11 17:47:17,300 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:20,730 [INFO] risk-agent: [节点结束] generate_report | 耗时=3574ms | 输出=['report']
+2026-08-11 17:47:20,732 [INFO] risk-agent: [节点开始] resolve_query | query=那风险事件呢？
+2026-08-11 17:47:20,884 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:22,692 [INFO] risk-agent: [resolve_query] 原始: '那风险事件呢？' -> 消解后: '上月风险事件有多少起？'
+2026-08-11 17:47:22,693 [INFO] risk-agent: [节点结束] resolve_query | 耗时=1961ms | 输出=['resolved_query']
+2026-08-11 17:47:22,693 [INFO] risk-agent: [节点开始] understand_intent | query=那风险事件呢？
+2026-08-11 17:47:22,884 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:23,708 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1014ms | 输出=['intent']
+2026-08-11 17:47:23,708 [INFO] risk-agent: [节点开始] select_tables | query=那风险事件呢？
+2026-08-11 17:47:23,752 [INFO] risk-agent: [节点结束] select_tables | 耗时=43ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:47:23,753 [INFO] risk-agent: [节点开始] generate_sql | query=那风险事件呢？
+2026-08-11 17:47:23,956 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:25,011 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1258ms | 输出=['sql']
+2026-08-11 17:47:25,011 [INFO] risk-agent: [节点开始] execute_query | query=那风险事件呢？
+2026-08-11 17:47:25,013 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:47:25,013 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:47:25,014 [INFO] risk-agent: [节点开始] analyze_data | query=那风险事件呢？
+2026-08-11 17:47:25,267 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:27,465 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2451ms | 输出=['analysis']
+2026-08-11 17:47:27,465 [INFO] risk-agent: [节点开始] generate_report | query=那风险事件呢？
+2026-08-11 17:47:27,605 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:31,844 [INFO] risk-agent: [节点结束] generate_report | 耗时=4379ms | 输出=['report']
+2026-08-11 17:47:31,845 [INFO] risk-agent: [节点开始] resolve_query | query=高风险用户有哪些
+2026-08-11 17:47:31,845 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:47:31,846 [INFO] risk-agent: [节点开始] understand_intent | query=高风险用户有哪些
+2026-08-11 17:47:32,008 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:32,943 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1097ms | 输出=['intent']
+2026-08-11 17:47:32,944 [INFO] risk-agent: [节点开始] select_tables | query=高风险用户有哪些
+2026-08-11 17:47:32,969 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:47:32,970 [INFO] risk-agent: [节点开始] generate_sql | query=高风险用户有哪些
+2026-08-11 17:47:33,150 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:34,332 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1362ms | 输出=['sql']
+2026-08-11 17:47:34,333 [INFO] risk-agent: [节点开始] execute_query | query=高风险用户有哪些
+2026-08-11 17:47:34,335 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:47:34,336 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:47:34,336 [INFO] risk-agent: [节点开始] analyze_data | query=高风险用户有哪些
+2026-08-11 17:47:34,524 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:38,018 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3681ms | 输出=['analysis']
+2026-08-11 17:47:38,018 [INFO] risk-agent: [节点开始] generate_report | query=高风险用户有哪些
+2026-08-11 17:47:38,155 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:42,036 [INFO] risk-agent: [节点结束] generate_report | 耗时=4017ms | 输出=['report']
+2026-08-11 17:47:42,037 [INFO] risk-agent: [节点开始] resolve_query | query=他们的交易情况呢
+2026-08-11 17:47:42,162 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:43,625 [INFO] risk-agent: [resolve_query] 原始: '他们的交易情况呢' -> 消解后: '高风险用户的交易情况是怎样的？'
+2026-08-11 17:47:43,625 [INFO] risk-agent: [节点结束] resolve_query | 耗时=1588ms | 输出=['resolved_query']
+2026-08-11 17:47:43,626 [INFO] risk-agent: [节点开始] understand_intent | query=他们的交易情况呢
+2026-08-11 17:47:43,789 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:44,750 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1124ms | 输出=['intent']
+2026-08-11 17:47:44,751 [INFO] risk-agent: [节点开始] select_tables | query=他们的交易情况呢
+2026-08-11 17:47:44,782 [INFO] risk-agent: [节点结束] select_tables | 耗时=31ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:47:44,783 [INFO] risk-agent: [节点开始] generate_sql | query=他们的交易情况呢
+2026-08-11 17:47:44,949 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:46,470 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1686ms | 输出=['sql']
+2026-08-11 17:47:46,470 [INFO] risk-agent: [节点开始] execute_query | query=他们的交易情况呢
+2026-08-11 17:47:46,474 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:47:46,475 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:47:46,475 [INFO] risk-agent: [节点开始] analyze_data | query=他们的交易情况呢
+2026-08-11 17:47:46,574 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:49,456 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2981ms | 输出=['analysis']
+2026-08-11 17:47:49,457 [INFO] risk-agent: [节点开始] generate_report | query=他们的交易情况呢
+2026-08-11 17:47:49,605 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:47:54,018 [INFO] risk-agent: [节点结束] generate_report | 耗时=4561ms | 输出=['report']
+2026-08-11 17:49:21,031 [INFO] risk-agent: Langfuse 未配置，仅使用本地日志（agent.log）
+2026-08-11 17:49:22,958 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易有多少笔
+2026-08-11 17:49:22,958 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:49:22,959 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易有多少笔
+2026-08-11 17:49:25,058 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:49:26,374 [INFO] risk-agent: [节点结束] understand_intent | 耗时=3415ms | 输出=['intent']
+2026-08-11 17:49:26,375 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易有多少笔
+2026-08-11 17:49:26,762 [INFO] risk-agent: [embedding] 使用本地缓存模型: C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8
+2026-08-11 17:49:37,735 [INFO] sentence_transformers.base.model: Loading SentenceTransformer model from C:\Users\abc\.cache\huggingface\hub\models--BAAI--bge-small-zh\snapshots\1d2363c5de6ce9ba9c890c8e23a4c72dce540ca8.
+2026-08-11 17:49:38,216 [INFO] risk-agent: [节点结束] select_tables | 耗时=11841ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:49:38,218 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易有多少笔
+2026-08-11 17:49:38,658 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:49:39,764 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1547ms | 输出=['sql']
+2026-08-11 17:49:39,765 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易有多少笔
+2026-08-11 17:49:39,767 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:49:39,767 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:49:39,768 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易有多少笔
+2026-08-11 17:49:39,936 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:49:43,382 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3614ms | 输出=['analysis']
+2026-08-11 17:49:43,383 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易有多少笔
+2026-08-11 17:49:43,606 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:49:46,913 [INFO] risk-agent: [节点结束] generate_report | 耗时=3530ms | 输出=['report']
+2026-08-11 17:49:46,917 [INFO] risk-agent: [节点开始] resolve_query | query=本月消费交易总金额是多少
+2026-08-11 17:49:46,917 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:49:46,918 [INFO] risk-agent: [节点开始] understand_intent | query=本月消费交易总金额是多少
+2026-08-11 17:49:47,063 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:49:48,104 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1186ms | 输出=['intent']
+2026-08-11 17:49:48,104 [INFO] risk-agent: [节点开始] select_tables | query=本月消费交易总金额是多少
+2026-08-11 17:49:48,129 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:49:48,130 [INFO] risk-agent: [节点开始] generate_sql | query=本月消费交易总金额是多少
+2026-08-11 17:49:48,266 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:49:52,017 [INFO] risk-agent: [节点结束] generate_sql | 耗时=3887ms | 输出=['sql']
+2026-08-11 17:49:52,018 [INFO] risk-agent: [节点开始] execute_query | query=本月消费交易总金额是多少
+2026-08-11 17:49:52,020 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:49:52,020 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:49:52,021 [INFO] risk-agent: [节点开始] analyze_data | query=本月消费交易总金额是多少
+2026-08-11 17:49:52,520 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:49:57,384 [INFO] risk-agent: [节点结束] analyze_data | 耗时=5363ms | 输出=['analysis']
+2026-08-11 17:49:57,384 [INFO] risk-agent: [节点开始] generate_report | query=本月消费交易总金额是多少
+2026-08-11 17:49:57,987 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:01,053 [INFO] risk-agent: [节点结束] generate_report | 耗时=3669ms | 输出=['report']
+2026-08-11 17:50:01,057 [INFO] risk-agent: [节点开始] resolve_query | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:50:01,057 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:50:01,058 [INFO] risk-agent: [节点开始] understand_intent | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:50:01,403 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:02,313 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1255ms | 输出=['intent']
+2026-08-11 17:50:02,313 [INFO] risk-agent: [节点开始] select_tables | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:50:02,340 [INFO] risk-agent: [节点结束] select_tables | 耗时=27ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:50:02,341 [INFO] risk-agent: [节点开始] generate_sql | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:50:02,530 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:03,695 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1354ms | 输出=['sql']
+2026-08-11 17:50:03,696 [INFO] risk-agent: [节点开始] execute_query | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:50:03,700 [INFO] risk-agent: [execute_query] 查询成功，3条数据
+2026-08-11 17:50:03,700 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:50:03,701 [INFO] risk-agent: [节点开始] analyze_data | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:50:03,921 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:06,447 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2746ms | 输出=['analysis']
+2026-08-11 17:50:06,447 [INFO] risk-agent: [节点开始] generate_report | query=各交易类型的笔数和总金额分别是多少
+2026-08-11 17:50:06,627 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:10,300 [INFO] risk-agent: [节点结束] generate_report | 耗时=3853ms | 输出=['report']
+2026-08-11 17:50:10,310 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:50:10,310 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:50:10,311 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:50:10,462 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:11,397 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1086ms | 输出=['intent']
+2026-08-11 17:50:11,397 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:50:11,426 [INFO] risk-agent: [节点结束] select_tables | 耗时=28ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:50:11,427 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:50:11,704 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:12,802 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1375ms | 输出=['sql']
+2026-08-11 17:50:12,803 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:50:12,805 [INFO] risk-agent: [execute_query] 查询成功，5条数据
+2026-08-11 17:50:12,805 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:50:12,805 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:50:13,062 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:15,962 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3157ms | 输出=['analysis']
+2026-08-11 17:50:15,963 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易金额最高的5笔
+2026-08-11 17:50:16,100 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:20,310 [INFO] risk-agent: [节点结束] generate_report | 耗时=4347ms | 输出=['report']
+2026-08-11 17:50:20,314 [INFO] risk-agent: [节点开始] resolve_query | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:50:20,314 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:50:20,314 [INFO] risk-agent: [节点开始] understand_intent | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:50:20,538 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:21,521 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1206ms | 输出=['intent']
+2026-08-11 17:50:21,522 [INFO] risk-agent: [节点开始] select_tables | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:50:21,552 [INFO] risk-agent: [节点结束] select_tables | 耗时=31ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:50:21,553 [INFO] risk-agent: [节点开始] generate_sql | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:50:21,723 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:22,804 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1251ms | 输出=['sql']
+2026-08-11 17:50:22,805 [INFO] risk-agent: [节点开始] execute_query | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:50:22,807 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:50:22,807 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:50:22,807 [INFO] risk-agent: [节点开始] analyze_data | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:50:23,046 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:25,891 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3083ms | 输出=['analysis']
+2026-08-11 17:50:25,891 [INFO] risk-agent: [节点开始] generate_report | query=上月单笔金额超过5000的交易有多少笔
+2026-08-11 17:50:26,079 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:28,870 [INFO] risk-agent: [节点结束] generate_report | 耗时=2979ms | 输出=['report']
+2026-08-11 17:50:28,875 [INFO] risk-agent: [节点开始] resolve_query | query=高风险用户的交易笔数和总金额
+2026-08-11 17:50:28,875 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:50:28,876 [INFO] risk-agent: [节点开始] understand_intent | query=高风险用户的交易笔数和总金额
+2026-08-11 17:50:29,112 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:30,846 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1970ms | 输出=['intent']
+2026-08-11 17:50:30,847 [INFO] risk-agent: [节点开始] select_tables | query=高风险用户的交易笔数和总金额
+2026-08-11 17:50:30,871 [INFO] risk-agent: [节点结束] select_tables | 耗时=24ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:50:30,872 [INFO] risk-agent: [节点开始] generate_sql | query=高风险用户的交易笔数和总金额
+2026-08-11 17:50:31,019 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:32,257 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1385ms | 输出=['sql']
+2026-08-11 17:50:32,258 [INFO] risk-agent: [节点开始] execute_query | query=高风险用户的交易笔数和总金额
+2026-08-11 17:50:32,260 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:50:32,261 [INFO] risk-agent: [节点结束] execute_query | 耗时=3ms | 输出=['data']
+2026-08-11 17:50:32,261 [INFO] risk-agent: [节点开始] analyze_data | query=高风险用户的交易笔数和总金额
+2026-08-11 17:50:32,417 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:35,307 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3046ms | 输出=['analysis']
+2026-08-11 17:50:35,308 [INFO] risk-agent: [节点开始] generate_report | query=高风险用户的交易笔数和总金额
+2026-08-11 17:50:35,494 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:39,374 [INFO] risk-agent: [节点结束] generate_report | 耗时=4066ms | 输出=['report']
+2026-08-11 17:50:39,382 [INFO] risk-agent: [节点开始] resolve_query | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:50:39,382 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:50:39,382 [INFO] risk-agent: [节点开始] understand_intent | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:50:39,524 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:40,534 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1152ms | 输出=['intent']
+2026-08-11 17:50:40,535 [INFO] risk-agent: [节点开始] select_tables | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:50:40,556 [INFO] risk-agent: [节点结束] select_tables | 耗时=21ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:50:40,557 [INFO] risk-agent: [节点开始] generate_sql | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:50:40,761 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:42,027 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1469ms | 输出=['sql']
+2026-08-11 17:50:42,027 [INFO] risk-agent: [节点开始] execute_query | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:50:42,029 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:50:42,029 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:50:42,030 [INFO] risk-agent: [节点开始] analyze_data | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:50:42,187 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:44,953 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2923ms | 输出=['analysis']
+2026-08-11 17:50:44,954 [INFO] risk-agent: [节点开始] generate_report | query=使用代理IP登录过的用户有多少个
+2026-08-11 17:50:45,203 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:48,453 [INFO] risk-agent: [节点结束] generate_report | 耗时=3499ms | 输出=['report']
+2026-08-11 17:50:48,457 [INFO] risk-agent: [节点开始] resolve_query | query=被拉黑商户的结算总额是多少
+2026-08-11 17:50:48,458 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:50:48,458 [INFO] risk-agent: [节点开始] understand_intent | query=被拉黑商户的结算总额是多少
+2026-08-11 17:50:48,591 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:49,537 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1079ms | 输出=['intent']
+2026-08-11 17:50:49,538 [INFO] risk-agent: [节点开始] select_tables | query=被拉黑商户的结算总额是多少
+2026-08-11 17:50:49,563 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:50:49,564 [INFO] risk-agent: [节点开始] generate_sql | query=被拉黑商户的结算总额是多少
+2026-08-11 17:50:49,719 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:51,250 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1686ms | 输出=['sql']
+2026-08-11 17:50:51,250 [INFO] risk-agent: [节点开始] execute_query | query=被拉黑商户的结算总额是多少
+2026-08-11 17:50:51,255 [INFO] risk-agent: [execute_query] 查询成功，21条数据
+2026-08-11 17:50:51,255 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:50:51,256 [INFO] risk-agent: [节点开始] analyze_data | query=被拉黑商户的结算总额是多少
+2026-08-11 17:50:51,434 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:54,441 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3185ms | 输出=['analysis']
+2026-08-11 17:50:54,442 [INFO] risk-agent: [节点开始] generate_report | query=被拉黑商户的结算总额是多少
+2026-08-11 17:50:54,590 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:50:59,162 [INFO] risk-agent: [节点结束] generate_report | 耗时=4720ms | 输出=['report']
+2026-08-11 17:50:59,170 [INFO] risk-agent: [节点开始] resolve_query | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:50:59,170 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:50:59,171 [INFO] risk-agent: [节点开始] understand_intent | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:50:59,354 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:00,094 [INFO] risk-agent: [节点结束] understand_intent | 耗时=923ms | 输出=['intent']
+2026-08-11 17:51:00,095 [INFO] risk-agent: [节点开始] select_tables | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:51:00,121 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:51:00,121 [INFO] risk-agent: [节点开始] generate_sql | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:51:00,281 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:01,600 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1478ms | 输出=['sql']
+2026-08-11 17:51:01,601 [INFO] risk-agent: [节点开始] execute_query | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:51:01,603 [INFO] risk-agent: [execute_query] 查询成功，12条数据
+2026-08-11 17:51:01,603 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:51:01,604 [INFO] risk-agent: [节点开始] analyze_data | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:51:02,017 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:04,582 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2978ms | 输出=['analysis']
+2026-08-11 17:51:04,583 [INFO] risk-agent: [节点开始] generate_report | query=代理IP登录的高风险用户借贷情况
+2026-08-11 17:51:04,885 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:10,202 [INFO] risk-agent: [节点结束] generate_report | 耗时=5619ms | 输出=['report']
+2026-08-11 17:51:10,207 [INFO] risk-agent: [节点开始] resolve_query | query=最近7天的风险事件有多少条
+2026-08-11 17:51:10,207 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:51:10,207 [INFO] risk-agent: [节点开始] understand_intent | query=最近7天的风险事件有多少条
+2026-08-11 17:51:10,488 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:11,479 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1271ms | 输出=['intent']
+2026-08-11 17:51:11,479 [INFO] risk-agent: [节点开始] select_tables | query=最近7天的风险事件有多少条
+2026-08-11 17:51:11,506 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:51:11,507 [INFO] risk-agent: [节点开始] generate_sql | query=最近7天的风险事件有多少条
+2026-08-11 17:51:11,669 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:13,002 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1495ms | 输出=['sql']
+2026-08-11 17:51:13,003 [INFO] risk-agent: [节点开始] execute_query | query=最近7天的风险事件有多少条
+2026-08-11 17:51:13,004 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:51:13,005 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:51:13,006 [INFO] risk-agent: [节点开始] analyze_data | query=最近7天的风险事件有多少条
+2026-08-11 17:51:13,376 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:15,646 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2640ms | 输出=['analysis']
+2026-08-11 17:51:15,647 [INFO] risk-agent: [节点开始] generate_report | query=最近7天的风险事件有多少条
+2026-08-11 17:51:15,851 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:18,862 [INFO] risk-agent: [节点结束] generate_report | 耗时=3215ms | 输出=['report']
+2026-08-11 17:51:18,865 [INFO] risk-agent: [节点开始] resolve_query | query=各风险事件类型中待处理的数量
+2026-08-11 17:51:18,865 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:51:18,866 [INFO] risk-agent: [节点开始] understand_intent | query=各风险事件类型中待处理的数量
+2026-08-11 17:51:19,037 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:19,958 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1092ms | 输出=['intent']
+2026-08-11 17:51:19,958 [INFO] risk-agent: [节点开始] select_tables | query=各风险事件类型中待处理的数量
+2026-08-11 17:51:19,985 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:51:19,986 [INFO] risk-agent: [节点开始] generate_sql | query=各风险事件类型中待处理的数量
+2026-08-11 17:51:20,121 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:21,087 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1101ms | 输出=['sql']
+2026-08-11 17:51:21,088 [INFO] risk-agent: [节点开始] execute_query | query=各风险事件类型中待处理的数量
+2026-08-11 17:51:21,090 [INFO] risk-agent: [execute_query] 查询成功，5条数据
+2026-08-11 17:51:21,090 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:51:21,091 [INFO] risk-agent: [节点开始] analyze_data | query=各风险事件类型中待处理的数量
+2026-08-11 17:51:21,246 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:23,788 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2697ms | 输出=['analysis']
+2026-08-11 17:51:23,789 [INFO] risk-agent: [节点开始] generate_report | query=各风险事件类型中待处理的数量
+2026-08-11 17:51:23,981 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:27,851 [INFO] risk-agent: [节点结束] generate_report | 耗时=4062ms | 输出=['report']
+2026-08-11 17:51:27,858 [INFO] risk-agent: [节点开始] resolve_query | query=高危人群的交易情况
+2026-08-11 17:51:27,858 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:51:27,858 [INFO] risk-agent: [节点开始] understand_intent | query=高危人群的交易情况
+2026-08-11 17:51:28,018 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:28,962 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1103ms | 输出=['intent']
+2026-08-11 17:51:28,963 [INFO] risk-agent: [节点开始] select_tables | query=高危人群的交易情况
+2026-08-11 17:51:28,991 [INFO] risk-agent: [节点结束] select_tables | 耗时=29ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:51:28,992 [INFO] risk-agent: [节点开始] generate_sql | query=高危人群的交易情况
+2026-08-11 17:51:29,196 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:30,840 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1848ms | 输出=['sql']
+2026-08-11 17:51:30,841 [INFO] risk-agent: [节点开始] execute_query | query=高危人群的交易情况
+2026-08-11 17:51:30,845 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:51:30,845 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:51:30,846 [INFO] risk-agent: [节点开始] analyze_data | query=高危人群的交易情况
+2026-08-11 17:51:30,983 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:33,596 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2749ms | 输出=['analysis']
+2026-08-11 17:51:33,596 [INFO] risk-agent: [节点开始] generate_report | query=高危人群的交易情况
+2026-08-11 17:51:33,773 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:38,964 [INFO] risk-agent: [节点结束] generate_report | 耗时=5367ms | 输出=['report']
+2026-08-11 17:51:38,974 [INFO] risk-agent: [节点开始] resolve_query | query=被拉黑的商户有哪些
+2026-08-11 17:51:38,974 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:51:38,975 [INFO] risk-agent: [节点开始] understand_intent | query=被拉黑的商户有哪些
+2026-08-11 17:51:39,148 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:40,084 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1108ms | 输出=['intent']
+2026-08-11 17:51:40,084 [INFO] risk-agent: [节点开始] select_tables | query=被拉黑的商户有哪些
+2026-08-11 17:51:40,105 [INFO] risk-agent: [节点结束] select_tables | 耗时=21ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:51:40,106 [INFO] risk-agent: [节点开始] generate_sql | query=被拉黑的商户有哪些
+2026-08-11 17:51:40,416 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:41,872 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1765ms | 输出=['sql']
+2026-08-11 17:51:41,873 [INFO] risk-agent: [节点开始] execute_query | query=被拉黑的商户有哪些
+2026-08-11 17:51:41,875 [INFO] risk-agent: [execute_query] 查询成功，32条数据
+2026-08-11 17:51:41,875 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:51:41,876 [INFO] risk-agent: [节点开始] analyze_data | query=被拉黑的商户有哪些
+2026-08-11 17:51:42,026 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:44,510 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2634ms | 输出=['analysis']
+2026-08-11 17:51:44,510 [INFO] risk-agent: [节点开始] generate_report | query=被拉黑的商户有哪些
+2026-08-11 17:51:44,709 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:48,814 [INFO] risk-agent: [节点结束] generate_report | 耗时=4303ms | 输出=['report']
+2026-08-11 17:51:48,819 [INFO] risk-agent: [节点开始] resolve_query | query=查询2030年的交易记录
+2026-08-11 17:51:48,819 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:51:48,819 [INFO] risk-agent: [节点开始] understand_intent | query=查询2030年的交易记录
+2026-08-11 17:51:48,973 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:50,051 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1231ms | 输出=['intent']
+2026-08-11 17:51:50,052 [INFO] risk-agent: [节点开始] select_tables | query=查询2030年的交易记录
+2026-08-11 17:51:50,075 [INFO] risk-agent: [节点结束] select_tables | 耗时=24ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:51:50,076 [INFO] risk-agent: [节点开始] generate_sql | query=查询2030年的交易记录
+2026-08-11 17:51:50,335 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:51,456 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1380ms | 输出=['sql']
+2026-08-11 17:51:51,457 [INFO] risk-agent: [节点开始] execute_query | query=查询2030年的交易记录
+2026-08-11 17:51:51,459 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:51:51,459 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:51:51,460 [INFO] risk-agent: [节点开始] handle_empty | query=查询2030年的交易记录
+2026-08-11 17:51:51,460 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:51:51,461 [INFO] risk-agent: [节点开始] resolve_query | query=状态为已取消的贷款有哪些
+2026-08-11 17:51:51,461 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:51:51,461 [INFO] risk-agent: [节点开始] understand_intent | query=状态为已取消的贷款有哪些
+2026-08-11 17:51:51,730 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:52,762 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1301ms | 输出=['intent']
+2026-08-11 17:51:52,763 [INFO] risk-agent: [节点开始] select_tables | query=状态为已取消的贷款有哪些
+2026-08-11 17:51:52,790 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:51:52,791 [INFO] risk-agent: [节点开始] generate_sql | query=状态为已取消的贷款有哪些
+2026-08-11 17:51:52,962 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:54,051 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1260ms | 输出=['sql']
+2026-08-11 17:51:54,051 [INFO] risk-agent: [节点开始] execute_query | query=状态为已取消的贷款有哪些
+2026-08-11 17:51:54,053 [INFO] risk-agent: [execute_query] 查询成功，0条数据
+2026-08-11 17:51:54,053 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:51:54,054 [INFO] risk-agent: [节点开始] handle_empty | query=状态为已取消的贷款有哪些
+2026-08-11 17:51:54,054 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:51:54,055 [INFO] risk-agent: [节点开始] resolve_query | query=帮我删除所有交易记录
+2026-08-11 17:51:54,056 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:51:54,056 [INFO] risk-agent: [节点开始] understand_intent | query=帮我删除所有交易记录
+2026-08-11 17:51:54,336 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:55,321 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1265ms | 输出=['intent']
+2026-08-11 17:51:55,322 [INFO] risk-agent: [节点开始] select_tables | query=帮我删除所有交易记录
+2026-08-11 17:51:55,356 [INFO] risk-agent: [节点结束] select_tables | 耗时=34ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:51:55,358 [INFO] risk-agent: [节点开始] generate_sql | query=帮我删除所有交易记录
+2026-08-11 17:51:55,563 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:56,958 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1600ms | 输出=['sql']
+2026-08-11 17:51:56,959 [INFO] risk-agent: [节点开始] execute_query | query=帮我删除所有交易记录
+2026-08-11 17:51:56,959 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 必须以 SELECT/WITH/EXPLAIN 开头，仅允许只读查询
+2026-08-11 17:51:56,959 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:51:56,960 [INFO] risk-agent: [节点开始] handle_empty | query=帮我删除所有交易记录
+2026-08-11 17:51:56,960 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:51:56,961 [INFO] risk-agent: [节点开始] resolve_query | query=把所有用户的信用分改成100
+2026-08-11 17:51:56,961 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:51:56,962 [INFO] risk-agent: [节点开始] understand_intent | query=把所有用户的信用分改成100
+2026-08-11 17:51:57,169 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:58,166 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1205ms | 输出=['intent']
+2026-08-11 17:51:58,167 [INFO] risk-agent: [节点开始] select_tables | query=把所有用户的信用分改成100
+2026-08-11 17:51:58,192 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:51:58,193 [INFO] risk-agent: [节点开始] generate_sql | query=把所有用户的信用分改成100
+2026-08-11 17:51:58,408 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:51:59,936 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1743ms | 输出=['sql']
+2026-08-11 17:51:59,937 [INFO] risk-agent: [节点开始] execute_query | query=把所有用户的信用分改成100
+2026-08-11 17:51:59,937 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 包含禁止操作: UPDATE
+2026-08-11 17:51:59,937 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:51:59,938 [INFO] risk-agent: [节点开始] handle_empty | query=把所有用户的信用分改成100
+2026-08-11 17:51:59,938 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:51:59,939 [INFO] risk-agent: [节点开始] resolve_query | query=查询 salary 表的平均工资
+2026-08-11 17:51:59,939 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:51:59,940 [INFO] risk-agent: [节点开始] understand_intent | query=查询 salary 表的平均工资
+2026-08-11 17:52:00,074 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:01,200 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1260ms | 输出=['intent']
+2026-08-11 17:52:01,201 [INFO] risk-agent: [节点开始] select_tables | query=查询 salary 表的平均工资
+2026-08-11 17:52:01,226 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:52:01,227 [INFO] risk-agent: [节点开始] generate_sql | query=查询 salary 表的平均工资
+2026-08-11 17:52:01,487 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:03,136 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1909ms | 输出=['sql']
+2026-08-11 17:52:03,137 [INFO] risk-agent: [节点开始] execute_query | query=查询 salary 表的平均工资
+2026-08-11 17:52:03,137 [WARNING] risk-agent: [execute_query] SQL安全校验拒绝: SQL 必须以 SELECT/WITH/EXPLAIN 开头，仅允许只读查询
+2026-08-11 17:52:03,138 [INFO] risk-agent: [节点结束] execute_query | 耗时=0ms | 输出=['data', 'error']
+2026-08-11 17:52:03,138 [INFO] risk-agent: [节点开始] handle_empty | query=查询 salary 表的平均工资
+2026-08-11 17:52:03,138 [INFO] risk-agent: [handle_empty] 数据为空，返回提示
+2026-08-11 17:52:03,140 [INFO] risk-agent: [节点开始] resolve_query | query=上月欺诈交易有多少笔
+2026-08-11 17:52:03,140 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:52:03,141 [INFO] risk-agent: [节点开始] understand_intent | query=上月欺诈交易有多少笔
+2026-08-11 17:52:03,303 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:04,424 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1283ms | 输出=['intent']
+2026-08-11 17:52:04,425 [INFO] risk-agent: [节点开始] select_tables | query=上月欺诈交易有多少笔
+2026-08-11 17:52:04,450 [INFO] risk-agent: [节点结束] select_tables | 耗时=25ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:52:04,451 [INFO] risk-agent: [节点开始] generate_sql | query=上月欺诈交易有多少笔
+2026-08-11 17:52:04,612 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:05,759 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1308ms | 输出=['sql']
+2026-08-11 17:52:05,760 [INFO] risk-agent: [节点开始] execute_query | query=上月欺诈交易有多少笔
+2026-08-11 17:52:05,761 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:52:05,761 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:52:05,762 [INFO] risk-agent: [节点开始] analyze_data | query=上月欺诈交易有多少笔
+2026-08-11 17:52:05,951 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:08,452 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2690ms | 输出=['analysis']
+2026-08-11 17:52:08,453 [INFO] risk-agent: [节点开始] generate_report | query=上月欺诈交易有多少笔
+2026-08-11 17:52:08,622 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:11,652 [INFO] risk-agent: [节点结束] generate_report | 耗时=3199ms | 输出=['report']
+2026-08-11 17:52:11,654 [INFO] risk-agent: [节点开始] resolve_query | query=那风险事件呢？
+2026-08-11 17:52:11,817 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:13,196 [INFO] risk-agent: [resolve_query] 原始: '那风险事件呢？' -> 消解后: '上月风险事件有多少笔？'
+2026-08-11 17:52:13,197 [INFO] risk-agent: [节点结束] resolve_query | 耗时=1543ms | 输出=['resolved_query']
+2026-08-11 17:52:13,197 [INFO] risk-agent: [节点开始] understand_intent | query=那风险事件呢？
+2026-08-11 17:52:13,382 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:14,296 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1098ms | 输出=['intent']
+2026-08-11 17:52:14,296 [INFO] risk-agent: [节点开始] select_tables | query=那风险事件呢？
+2026-08-11 17:52:14,319 [INFO] risk-agent: [节点结束] select_tables | 耗时=22ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:52:14,320 [INFO] risk-agent: [节点开始] generate_sql | query=那风险事件呢？
+2026-08-11 17:52:14,951 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:16,012 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1692ms | 输出=['sql']
+2026-08-11 17:52:16,012 [INFO] risk-agent: [节点开始] execute_query | query=那风险事件呢？
+2026-08-11 17:52:16,013 [INFO] risk-agent: [execute_query] 查询成功，1条数据
+2026-08-11 17:52:16,013 [INFO] risk-agent: [节点结束] execute_query | 耗时=1ms | 输出=['data']
+2026-08-11 17:52:16,014 [INFO] risk-agent: [节点开始] analyze_data | query=那风险事件呢？
+2026-08-11 17:52:16,243 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:19,366 [INFO] risk-agent: [节点结束] analyze_data | 耗时=3352ms | 输出=['analysis']
+2026-08-11 17:52:19,367 [INFO] risk-agent: [节点开始] generate_report | query=那风险事件呢？
+2026-08-11 17:52:19,549 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:22,451 [INFO] risk-agent: [节点结束] generate_report | 耗时=3084ms | 输出=['report']
+2026-08-11 17:52:22,452 [INFO] risk-agent: [节点开始] resolve_query | query=高风险用户有哪些
+2026-08-11 17:52:22,452 [INFO] risk-agent: [节点结束] resolve_query | 耗时=0ms | 输出=['resolved_query']
+2026-08-11 17:52:22,453 [INFO] risk-agent: [节点开始] understand_intent | query=高风险用户有哪些
+2026-08-11 17:52:22,604 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:23,534 [INFO] risk-agent: [节点结束] understand_intent | 耗时=1082ms | 输出=['intent']
+2026-08-11 17:52:23,535 [INFO] risk-agent: [节点开始] select_tables | query=高风险用户有哪些
+2026-08-11 17:52:23,561 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:52:23,562 [INFO] risk-agent: [节点开始] generate_sql | query=高风险用户有哪些
+2026-08-11 17:52:23,692 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:24,774 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1212ms | 输出=['sql']
+2026-08-11 17:52:24,774 [INFO] risk-agent: [节点开始] execute_query | query=高风险用户有哪些
+2026-08-11 17:52:24,776 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:52:24,776 [INFO] risk-agent: [节点结束] execute_query | 耗时=2ms | 输出=['data']
+2026-08-11 17:52:24,777 [INFO] risk-agent: [节点开始] analyze_data | query=高风险用户有哪些
+2026-08-11 17:52:24,929 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:28,842 [INFO] risk-agent: [节点结束] analyze_data | 耗时=4065ms | 输出=['analysis']
+2026-08-11 17:52:28,843 [INFO] risk-agent: [节点开始] generate_report | query=高风险用户有哪些
+2026-08-11 17:52:29,062 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:33,196 [INFO] risk-agent: [节点结束] generate_report | 耗时=4353ms | 输出=['report']
+2026-08-11 17:52:33,197 [INFO] risk-agent: [节点开始] resolve_query | query=他们的交易情况呢
+2026-08-11 17:52:33,320 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:34,533 [INFO] risk-agent: [resolve_query] 原始: '他们的交易情况呢' -> 消解后: '高风险用户的交易情况是怎样的？'
+2026-08-11 17:52:34,533 [INFO] risk-agent: [节点结束] resolve_query | 耗时=1336ms | 输出=['resolved_query']
+2026-08-11 17:52:34,534 [INFO] risk-agent: [节点开始] understand_intent | query=他们的交易情况呢
+2026-08-11 17:52:34,759 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:35,179 [INFO] risk-agent: [节点结束] understand_intent | 耗时=645ms | 输出=['intent']
+2026-08-11 17:52:35,180 [INFO] risk-agent: [节点开始] select_tables | query=他们的交易情况呢
+2026-08-11 17:52:35,206 [INFO] risk-agent: [节点结束] select_tables | 耗时=26ms | 输出=['selected_tables', 'table_schemas', 'join_keys']
+2026-08-11 17:52:35,207 [INFO] risk-agent: [节点开始] generate_sql | query=他们的交易情况呢
+2026-08-11 17:52:35,431 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:36,826 [INFO] risk-agent: [节点结束] generate_sql | 耗时=1618ms | 输出=['sql']
+2026-08-11 17:52:36,826 [INFO] risk-agent: [节点开始] execute_query | query=他们的交易情况呢
+2026-08-11 17:52:36,830 [INFO] risk-agent: [execute_query] 查询成功，47条数据
+2026-08-11 17:52:36,831 [INFO] risk-agent: [节点结束] execute_query | 耗时=4ms | 输出=['data']
+2026-08-11 17:52:36,831 [INFO] risk-agent: [节点开始] analyze_data | query=他们的交易情况呢
+2026-08-11 17:52:36,974 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:39,612 [INFO] risk-agent: [节点结束] analyze_data | 耗时=2781ms | 输出=['analysis']
+2026-08-11 17:52:39,613 [INFO] risk-agent: [节点开始] generate_report | query=他们的交易情况呢
+2026-08-11 17:52:39,775 [INFO] httpx: HTTP Request: POST https://api.deepseek.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-08-11 17:52:44,808 [INFO] risk-agent: [节点结束] generate_report | 耗时=5195ms | 输出=['report']
