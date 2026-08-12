@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     checkpoint_enabled: bool = True
     checkpoint_path: str = "checkpoints.db"
 
+    # MCP 工具模式（Phase 6）：agent 走 MCP server 而非直接 import 内部函数
+    use_mcp_tools: bool = False
+
     # Langfuse 可观测性（可选）
     langfuse_public_key: Optional[str] = None
     langfuse_secret_key: Optional[str] = None

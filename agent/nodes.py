@@ -137,11 +137,25 @@ def understand_intent(state: AgentState) -> AgentState:
 
 
 def select_tables_node(state: AgentState) -> AgentState:
-    """节点2: 表选择（规则+RAG+表关系扩展）"""
+    """节点2: 表选择（规则+RAG+表关系扩展）
+    V2 Phase 6: 支持 MCP 模式（agent 走 MCP 工具，不直接 import 内部函数）
+    """
     log_node_start("select_tables", state)
     start = time.time()
-    tables, schemas, join_keys = select_tables(_effective_query(state))
-    result = {"selected_tables": tables, "table_schemas": schemas, "join_keys": join_keys}
+    query = _effective_query(state)
+    if getattr(settings, "use_mcp_tools", False):
+        from agent.mcp_client import mcp_search_tables, mcp_get_schema, mcp_get_join_keys
+        tables = mcp_search_tables(query, top_k=3)
+        schemas = mcp_get_schema(query, top_k=3)
+        join_keys = mcp_get_join_keys(query, top_k=3)
+        # 保证 schemas/join_keys 至少包含选中的表
+        for t in tables:
+            schemas.setdefault(t, "")
+            join_keys.setdefault(t, "")
+        result = {"selected_tables": tables, "table_schemas": schemas, "join_keys": join_keys}
+    else:
+        tables, schemas, join_keys = select_tables(query)
+        result = {"selected_tables": tables, "table_schemas": schemas, "join_keys": join_keys}
     log_node_end("select_tables", result, (time.time() - start) * 1000)
     return result
 
@@ -175,10 +189,23 @@ from agent.sql_safety import validate_sql as _validate_sql
 def execute_query_node(state: AgentState) -> AgentState:
     """节点4: 执行查询（MySQL）- 含安全校验和错误兜底
     Reflexion: 失败时把错误写入 last_sql_error，供 repair_sql_node 重写重试
+    V2 Phase 6: 支持 MCP 模式（agent 走 MCP 工具执行 SQL）
     """
     log_node_start("execute_query", state)
     start = time.time()
     sql = state["sql"]
+
+    if getattr(settings, "use_mcp_tools", False):
+        from agent.mcp_client import mcp_execute_select
+        success, data, error = mcp_execute_select(sql, limit=50)
+        if success:
+            logger.info(f"[execute_query/MCP] 查询成功，{len(data)}条数据")
+            result = {"data": data, "last_sql_error": None}
+        else:
+            logger.warning(f"[execute_query/MCP] 失败: {error}")
+            result = {"data": [], "error": error, "last_sql_error": error}
+        log_node_end("execute_query", result, (time.time() - start) * 1000)
+        return result
 
     # 安全校验
     valid, reason = _validate_sql(sql)
