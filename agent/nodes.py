@@ -13,7 +13,9 @@ from langchain_deepseek import ChatDeepSeek
 
 from agent.state import AgentState
 from agent.config import settings
-from agent.observability import logger, log_node_start, log_node_end, log_error
+from agent.observability import (
+    logger, log_node_start, log_node_end, log_error, trace_llm_call,
+)
 from agent.prompts import (
     RESOLVE_QUERY_PROMPT, INTENT_PROMPT, SQL_GEN_PROMPT, SQL_REPAIR_PROMPT,
     ANALYSIS_PROMPT, REPORT_PROMPT, EMPTY_DATA_PROMPT,
@@ -49,9 +51,12 @@ os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
     retry=retry_if_exception_type((TimeoutError, ConnectionError, Exception)),
     before_sleep=lambda rs: logger.warning(f"LLM调用失败，第{rs.attempt_number}次重试...")
 )
-def safe_llm_call(llm, prompt):
-    """带重试的LLM调用 - tenacity容错"""
-    return llm.invoke(prompt)
+def safe_llm_call(llm, prompt, node_name="llm"):
+    """带重试的LLM调用 - tenacity容错 + Phase 8 trace 上报（token/耗时/成本）"""
+    t0 = time.time()
+    response = llm.invoke(prompt)
+    trace_llm_call(node_name, prompt, response, (time.time() - t0) * 1000)
+    return response
 
 
 # ---- LLM 单例（避免每个节点重复创建实例） ----
@@ -100,7 +105,7 @@ def resolve_query_node(state: AgentState) -> AgentState:
     prompt = RESOLVE_QUERY_PROMPT.format(query=query, history=history_str)
     try:
         llm = get_llm()
-        response = safe_llm_call(llm, prompt)
+        response = safe_llm_call(llm, prompt, node_name="resolve_query")
         resolved = response.content.strip().strip('"').strip("'")
         if not resolved:
             resolved = query
@@ -121,7 +126,7 @@ def understand_intent(state: AgentState) -> AgentState:
     llm = get_llm()
     query = _effective_query(state)
     prompt = INTENT_PROMPT.format(query=query)
-    response = safe_llm_call(llm, prompt)
+    response = safe_llm_call(llm, prompt, node_name="understand_intent")
     intent = response.content.strip().lower()
     if "query" in intent:
         intent = "query"
@@ -172,7 +177,7 @@ def generate_sql_node(state: AgentState) -> AgentState:
     llm = get_llm()
     query = _effective_query(state)
     prompt = SQL_GEN_PROMPT.format(query=query, schemas=schema_str, join_keys=join_str)
-    response = safe_llm_call(llm, prompt)
+    response = safe_llm_call(llm, prompt, node_name="generate_sql")
     sql = response.content.strip()
     sql = re.sub(r"^```sql\s*", "", sql)
     sql = re.sub(r"^```\s*", "", sql)
@@ -272,7 +277,7 @@ def repair_sql_node(state: AgentState) -> AgentState:
     )
     try:
         llm = get_llm()  # 放 try 内：get_llm 失败也要兜底
-        response = safe_llm_call(llm, prompt)
+        response = safe_llm_call(llm, prompt, node_name="repair_sql")
         sql = response.content.strip()
         sql = re.sub(r"^```sql\s*", "", sql)
         sql = re.sub(r"^```\s*", "", sql)
@@ -299,7 +304,7 @@ def analyze_data_node(state: AgentState) -> AgentState:
     llm = get_llm()
     query = _effective_query(state)
     prompt = ANALYSIS_PROMPT.format(query=query, data=data_str)
-    response = safe_llm_call(llm, prompt)
+    response = safe_llm_call(llm, prompt, node_name="analyze_data")
     result = {"analysis": response.content}
     log_node_end("analyze_data", result, (time.time() - start) * 1000)
     return result
@@ -317,7 +322,7 @@ def generate_report_node(state: AgentState) -> AgentState:
         analysis=state.get("analysis", ""),
         data=data_str,
     )
-    response = safe_llm_call(llm, prompt)
+    response = safe_llm_call(llm, prompt, node_name="generate_report")
     result = {"report": response.content}
     log_node_end("generate_report", result, (time.time() - start) * 1000)
     return result
@@ -351,7 +356,7 @@ def extract_preferences_node(state: AgentState) -> AgentState:
         )
         llm = get_llm()
         prompt = EXTRACT_PREFERENCES_PROMPT.format(conversation=conversation)
-        response = safe_llm_call(llm, prompt)
+        response = safe_llm_call(llm, prompt, node_name="extract_preferences")
         text = response.content.strip()
         # 解析 JSON 数组（容忍 markdown 代码块包裹）
         import json as _json

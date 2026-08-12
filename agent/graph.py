@@ -20,6 +20,8 @@ from agent.nodes import (
     handle_empty_node, repair_sql_node, extract_preferences_node,
 )
 from agent.config import settings
+from agent.observability import logger, start_trace, end_trace, get_run_stats
+from agent.semantic_cache import query_semantic_cache, save_to_cache
 
 # 会话历史裁剪：只保留最近 N 轮（每轮 = user + assistant 两条）
 MAX_HISTORY_TURNS = 6
@@ -210,7 +212,7 @@ def _answer_from_memory(user_id: str) -> dict:
 
 
 def run_agent(query: str, session_id: str | None = None, use_memory: bool = True,
-              user_id: str | None = None) -> dict:
+              user_id: str | None = None, use_cache: bool = True) -> dict:
     """运行Agent（多轮对话，checkpointer 持久化记忆）
 
     Args:
@@ -218,10 +220,12 @@ def run_agent(query: str, session_id: str | None = None, use_memory: bool = True
         session_id: 会话ID（thread_id，同一会话共享记忆）；不传则每次都是新会话
         use_memory: 是否启用会话记忆（测试/单次调用可关闭）
         user_id: 跨会话用户标识（Phase 7 长期记忆按此维度召回）；默认取 session_id
+        use_cache: 是否启用语义缓存（Phase 8；Eval 跑分传 False 保证真实跑 LLM）
 
     Returns:
         完整状态字典，含 session_id / chat_history / resolved_query 等
     """
+    start_trace("risk-agent-run", {"query": query, "use_memory": use_memory, "use_cache": use_cache})
     sid = session_id or f"session-{uuid.uuid4().hex[:12]}"
     uid = user_id or sid
     config = {
@@ -234,7 +238,22 @@ def run_agent(query: str, session_id: str | None = None, use_memory: bool = True
         result = _answer_from_memory(uid)
         result["session_id"] = sid
         result["chat_history"] = []
+        end_trace(result)
         return result
+
+    # Phase 8: 语义缓存命中检查——相似问题直接返回历史结果（省 token + 提速）
+    if use_cache and settings.enable_semantic_cache:
+        hit, sim, saved_tokens = query_semantic_cache(query)
+        if hit is not None:
+            logger.info(f"[semantic_cache] 命中 (sim={sim}, 省约 {saved_tokens} tokens)，直接返回")
+            hit = dict(hit)  # 拷贝，避免污染缓存条目
+            hit["session_id"] = sid
+            hit["_cache_hit"] = True
+            hit["_cache_sim"] = sim
+            hit["_saved_tokens"] = saved_tokens
+            hit.setdefault("chat_history", [])
+            end_trace({"cache_hit": True, "query": query})
+            return hit
 
     # 从 checkpointer 恢复历史（支持重启后继续）
     history = _get_history_from_checkpoint(config) if use_memory else []
@@ -280,6 +299,18 @@ def run_agent(query: str, session_id: str | None = None, use_memory: bool = True
         result["chat_history"] = new_history
 
     result["session_id"] = sid
+
+    # Phase 8: LLM 统计（token/耗时/成本）+ 写语义缓存
+    stats = get_run_stats()
+    result["_trace_id"] = stats["trace_id"]
+    result["_llm_calls"] = stats["llm_calls"]
+    result["_token_used"] = stats["total_tokens"]
+    result["_cost_estimate"] = stats["cost_estimate_rmb"]
+    result["_llm_latency_ms"] = stats["llm_latency_ms"]
+    if use_cache and settings.enable_semantic_cache and result.get("report"):
+        save_to_cache(query, result, stats["total_tokens"])
+
+    end_trace(result)
     return result
 
 

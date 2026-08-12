@@ -187,12 +187,12 @@ def run_case(case):
     detail = ""
 
     if expect == "multiturn":
-        # 多轮：同一 session 连续提问
+        # 多轮：同一 session 连续提问（use_cache=False：Eval 必须真实跑 LLM，不被语义缓存污染）
         sid = f"eval-{case['id']}-{int(time.time())}"
         resolved = None
         last_result = None
         for turn_q in case["turns"]:
-            last_result = run_agent(turn_q, session_id=sid, use_memory=True)
+            last_result = run_agent(turn_q, session_id=sid, use_memory=True, use_cache=False)
         resolved = last_result.get("resolved_query", "")
         keyword = case["keyword"]
         # 期望消解后的问题包含关键语义词（按字面关键词判定）
@@ -202,8 +202,8 @@ def run_case(case):
         detail = f"指代消解未命中关键词 {keyword!r}: {resolved!r}"
         return False, detail, resolved
 
-    # 单轮：跑完整 agent
-    result = run_agent(case["question"], use_memory=False)
+    # 单轮：跑完整 agent（use_cache=False：保证每次真实跑 LLM）
+    result = run_agent(case["question"], use_memory=False, use_cache=False)
     agent_sql = result.get("sql")
     error = result.get("error")
     report = result.get("report") or ""

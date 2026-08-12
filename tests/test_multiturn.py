@@ -94,11 +94,12 @@ class TestGraphMultiTurn:
             "data": [],
             "error": None,
         }
-        r1 = run_agent("测试问题A", session_id="e2e-session")
+        # 多轮记忆测试关注 checkpointer，语义缓存会误命中短句 mock 问题 → 关闭
+        r1 = run_agent("测试问题A", session_id="e2e-session", use_cache=False)
         assert r1.get("session_id") == "e2e-session"
         assert r1.get("resolved_query") == "测试问题A"
         # 第二轮同一会话应带上历史
-        r2 = run_agent("测试问题B", session_id="e2e-session")
+        r2 = run_agent("测试问题B", session_id="e2e-session", use_cache=False)
         assert r2.get("session_id") == "e2e-session"
         assert r2.get("chat_history")  # 有历史
 

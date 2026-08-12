@@ -48,6 +48,17 @@ class Settings(BaseSettings):
     langfuse_secret_key: Optional[str] = None
     langfuse_host: str = "https://cloud.langfuse.com"
 
+    # 语义缓存（Phase 8）：相似问题直接命中返回，省 token + 提速
+    enable_semantic_cache: bool = True
+    cache_threshold: float = 0.92      # 余弦相似度阈值，命中判定
+    cache_ttl_seconds: int = 900       # 缓存有效期（15 分钟），防时间窗口类查询过期
+    cache_max_entries: int = 200       # 缓存条数上限
+    cache_path: str = "semantic_cache.json"
+
+    # LLM 成本估算（元 / 1K tokens，可配置；用于 Phase 8 成本统计）
+    llm_input_price_per_1k: float = 0.001
+    llm_output_price_per_1k: float = 0.002
+
     # 限流
     rate_limit: str = "10/minute"
 
