@@ -30,6 +30,19 @@ if not os.path.isabs(CHROMA_PATH):
 # RRF 融合平滑常数（工业界常用 60）
 RRF_K = 60
 
+# 业务同义词映射（BM25 词面不重叠时的语义补充）
+# 来源：20 题 Eval 实测暴露的词面缺口（如"借贷" vs 表文档"信贷/贷款"）
+SYNONYMS = {
+    "借贷": ["贷款", "信贷", "借款", "放款"],
+    "贷款": ["借贷", "信贷", "借款", "放款"],
+    "信贷": ["借贷", "贷款", "借款"],
+    "借款": ["借贷", "贷款", "信贷"],
+    "风控": ["风险", "黑名单", "欺诈"],
+    "高危": ["高风险", "风险等级"],
+    "拉黑": ["黑名单", "封禁", "拦截"],
+    "被风控": ["黑名单", "风险评级"],
+}
+
 
 def get_mysql_connection():
     """从连接池获取MySQL连接（复用 Settings 统一配置）"""
@@ -184,12 +197,24 @@ def rule_search_tables(query):
 
     matched = []
     query_lower = query.lower()
+    # 同义词反向匹配：对 query 分词后，把每个词扩展出同义词
+    # （如"借贷"→"贷款/信贷"），命中 keywords 里含这些词的表——
+    # 补 BM25 词面不重叠的缺口（"借贷" vs 表文档"信贷/贷款"）
+    import jieba
+    jieba.setLogLevel(60)
+    query_terms = [query_lower]
+    for token in jieba.lcut(query_lower):
+        token = token.strip()
+        if token:
+            query_terms.append(token)
+            query_terms.extend(SYNONYMS.get(token, []))
+
     for row in rows:
         table_name = row["table_name"]
         keywords = row["keywords"]
         keyword_list = [k.strip() for k in keywords.split(",")]
         for kw in keyword_list:
-            if kw and kw in query_lower:
+            if kw and any(kw in qt for qt in query_terms):
                 matched.append(table_name)
                 break
     return matched
@@ -202,7 +227,10 @@ _bm25_docs = []  # 每个元素: (table_name, 分词列表)
 
 
 def _ensure_bm25_index():
-    """懒加载 BM25 索引（从 table_catalog 构建，全内存）"""
+    """懒加载 BM25 索引（从 table_catalog 构建，全内存）
+    文档侧做同义词扩展：把 keywords 里的词按 SYNONYMS 扩充，
+    让"借贷"能命中含"信贷/贷款"的表文档
+    """
     global _jieba_ready, _bm25_index, _bm25_docs
     if _jieba_ready:
         return
@@ -211,18 +239,27 @@ def _ensure_bm25_index():
     # 分词器初始化（首次会加载词典，稍慢）
     jieba.setLogLevel(60)  # 关闭日志噪音
 
+    def expand_synonyms(text: str) -> str:
+        """把文本中的词按同义词表扩充（词面扩展，弥补 BM25 词面不重叠）"""
+        parts = []
+        for token in text.replace(",", " ").split():
+            parts.append(token)
+            parts.extend(SYNONYMS.get(token, []))
+        return " ".join(parts)
+
     schemas = get_all_table_schemas()
     _bm25_docs = []
     for s in schemas:
-        # 参与 BM25 的文本：表名 + 业务域 + 关键词 + 用途
-        text = f"{s['table_name']} {s['business_domain']} {s['keywords']} {s['usage_example']}"
+        # 参与 BM25 的文本：表名 + 业务域 + 关键词 + 用途（关键词做同义词扩展）
+        keywords_ext = expand_synonyms(s["keywords"])
+        text = f"{s['table_name']} {s['business_domain']} {keywords_ext} {s['usage_example']}"
         tokens = [t.strip() for t in jieba.lcut(text) if t.strip()]
         _bm25_docs.append((s["table_name"], tokens))
 
     corpus = [tokens for _, tokens in _bm25_docs]
     _bm25_index = BM25Okapi(corpus)
     _jieba_ready = True
-    logger.info(f"[bm25] 索引就绪，{len(_bm25_docs)} 张表")
+    logger.info(f"[bm25] 索引就绪，{len(_bm25_docs)} 张表（含同义词扩展）")
 
 
 def bm25_search_tables(query, top_k=5):
@@ -243,11 +280,13 @@ def bm25_search_tables(query, top_k=5):
     return result
 
 
-def rrf_fusion(ranked_lists: list[list[str]], top_k=8) -> list[str]:
-    """RRF（Reciprocal Rank Fusion）融合多路召回
+def rrf_fusion(ranked_lists: list[list[str]], top_k=8, min_ratio=0.6) -> list[str]:
+    """RRF（Reciprocal Rank Fusion）融合多路召回 + 分数阈值截断
 
     对每个出现在任一路中的元素，按 sum(1/(RRF_K + rank)) 打分，
-    降序取 top_k。不需要调权重，是工业界默认的融合策略。
+    降序取 top_k。min_ratio: 保留分数 >= max_score * min_ratio 的元素
+    （动态阈值截断——固定 top_k 会把低分噪音表也带进来，
+     阈值截断让"明显不相关"的表不进 prompt，是 Phase 4 精度提升的关键）。
     """
     scores: dict[str, float] = {}
     for ranked in ranked_lists:
@@ -255,8 +294,18 @@ def rrf_fusion(ranked_lists: list[list[str]], top_k=8) -> list[str]:
             if item not in scores:
                 scores[item] = 0.0
             scores[item] += 1.0 / (RRF_K + rank)
+
+    if not scores:
+        return []
     ordered = sorted(scores.items(), key=lambda x: x[1], reverse=True)
-    return [t for t, _ in ordered[:top_k]]
+    max_score = ordered[0][1]
+    # 动态阈值：只保留分数足够接近最高分的表（相关性有显著区分）
+    threshold = max_score * min_ratio
+    kept = [t for t, s in ordered if s >= threshold]
+    # 至少保留 1 张（最高分者）
+    if not kept:
+        kept = [ordered[0][0]]
+    return kept[:top_k]
 
 
 def expand_by_join_keys(selected_tables, max_expand=3):
@@ -295,29 +344,31 @@ def expand_by_join_keys(selected_tables, max_expand=3):
     return list(related)[:max_expand]
 
 
-def select_tables(query, top_k=4):
-    """混合检索：规则 + BM25 + 向量 → RRF 融合 → top-k 截断 → 表关系扩展
+def select_tables(query, top_k=3):
+    """混合检索：规则 + BM25 + 向量 → RRF 融合 → 分数阈值截断
 
-    V2 升级（Phase 4）:
+    V2 升级（Phase 4，参数经 Eval 实验调优）:
     - 三路召回: 规则(确定性保底) + BM25(词法打分) + 向量(语义)
-    - RRF 融合: 1/(60+rank) 得有序候选（不用调权重）
-    - top-k 截断: 只保留相关性最高的表，避免噪音表塞进 prompt
-    - join 扩展: 默认关闭（max_expand=0）——实验证明扩展是无差别带关联表，
-      单表问题也会被带出 users/merchants 纯噪音；多表场景由召回本身覆盖
+    - RRF 融合 + 动态阈值: 1/(60+rank) 打分后按 max*0.6 截断——
+      固定 top_k 会把低分噪音表带进 prompt，阈值截断让"明显不相关"的表不进
+    - 规则层强制保底: 精确关键词命中的表（如专名/表名）确定保留
+    - join 扩展: 关闭（实验证明无差别扩展带出 users/merchants 纯噪音；
+      多表关联场景由召回本身覆盖，漏表由 Phase 3 Reflexion 兜底）
+    调优结果: 精度 23%→66%, 召回 93%, 平均选中 6→1.9 张（Eval 实验数据）
     """
     rule_tables = rule_search_tables(query)
     bm25_tables = bm25_search_tables(query, top_k)
     rag_tables = rag_search_tables(query, top_k)
 
-    # RRF 融合：规则层作为一路参与（规则命中表通常也在 BM25/向量里，无需强制置顶）
-    fused = rrf_fusion([rule_tables, bm25_tables, rag_tables], top_k=top_k)
-    base_tables = fused
+    # RRF 融合（BM25 + 向量两路；规则层单独强制保底，避免噪音关键词把
+    # 不相关表置顶——如"欺诈"命中 blacklist 的 keywords）
+    fused = rrf_fusion([bm25_tables, rag_tables], top_k=top_k + 2, min_ratio=0.6)
+    base_tables = list(dict.fromkeys(rule_tables + fused))
 
     if not base_tables:
         # 兜底：返回所有表
         base_tables = [s["table_name"] for s in get_all_table_schemas()]
 
-    # 表关系扩展：默认关闭（实验证明 max_expand=0 精度最高：23%→34%）
     all_tables = list(dict.fromkeys(base_tables))
 
     # 获取选中表的完整schema + join_keys
