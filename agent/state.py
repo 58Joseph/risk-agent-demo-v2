@@ -11,6 +11,7 @@ class ChatTurn(TypedDict, total=False):
 class AgentState(TypedDict):
     query: str                              # 用户原始问题
     session_id: Optional[str]               # 会话ID（多轮对话分组用）
+    user_id: Optional[str]                  # 跨会话用户标识（Phase 7 长期记忆维度）
     chat_history: List[ChatTurn]            # 会话历史（最近N轮，供指代消解/上下文注入）
     resolved_query: str                     # 指代消解后的完整自包含问题（下游节点统一使用）
     intent: Optional[str]                   # 意图分类: query/analysis/report
@@ -24,3 +25,4 @@ class AgentState(TypedDict):
     analysis: Optional[str]                 # 分析结果
     report: Optional[str]                   # 最终报告
     error: Optional[str]                    # 错误信息
+    preferences_extracted: Optional[int]    # Phase 7: 本轮抽取的偏好数

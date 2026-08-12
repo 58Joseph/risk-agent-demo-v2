@@ -236,3 +236,30 @@
 1. **选 1 个"最难"的**：推荐 P05（LLM 非确定性）或 P06（分层指标）——它们展示的不是"手滑修 bug"，而是**工程判断力**（定位根因、设计评估、量化优化）
 2. **讲法**：现象一句话 → 我怎么定位根因（排除法/复现/看数据）→ 解决方案 → 结果（可量化）
 3. **别讲超过 3 个**：面试官要的是深度，不是数量
+
+## P24. str.format 与 JSON 示例花括号冲突（prompt 模板坑）
+
+- **阶段**: Phase 7 长期记忆
+- **现象**: `EXTRACT_PREFERENCES_PROMPT.format(conversation=conv)` 报 `KeyError: '"domain"'`，且单独调用也报
+- **根因**: prompt 文本里 JSON 示例 `[{"domain": "...", ...}]` 的花括号被 `str.format()` 当成占位符解析——`{domain}` 等没传参就 KeyError。**这是用 .format 做模板时的经典坑：示例代码里的花括号必须转义 `{{` `}}`**
+- **解决**: JSON 示例花括号转义
+- **验证**: 偏好抽取恢复（抽取 1 条）
+- **面试说法**: "写偏好抽取 prompt 时 .format 报 KeyError，追根是**模板里示例 JSON 的花括号被当成占位符**。转义后解决。这种坑提醒我：**含代码示例的 prompt 模板，要么转义要么别用 .format**。"
+
+## P25. SqliteStore 连接必须 autocommit 模式（LangGraph API 细节）
+
+- **阶段**: Phase 7 长期记忆
+- **现象**: 偏好写入成功但召回报 `cannot start a transaction within a transaction`
+- **根因**: 我创建 sqlite3 连接时没设 `isolation_level=None`——默认事务模式下 put 后事务未提交，search 时嵌套事务冲突。**LangGraph SqliteStore 官方要求 autocommit 模式**
+- **解决**: 连接加 `isolation_level=None`（对照官方 from_conn_string 源码确认）
+- **验证**: 跨进程召回成功
+- **面试说法**: "Store 写入后召回报事务冲突，翻官方源码发现**SqliteStore 要求 autocommit 模式连接**（isolation_level=None）。修好后跨进程召回正常。**这提醒我：框架的持久化组件对连接配置有隐性要求，出问题先看官方怎么建连接。**"
+
+## P26. 记忆问答不该走 SQL 管线（架构设计决策）
+
+- **阶段**: Phase 7 长期记忆
+- **现象**: "我上次关注什么指标"触发 Recursion limit——这个问题没有表相关关键词，表选择返回兜底全部表，SQL 生成困难反复重试
+- **根因**: **问题类型错配**——"询问历史偏好"是记忆问答，不是数据查询，硬塞进 NL2SQL 管线必然失败
+- **解决**: run_agent 加记忆问答快速路径——`_is_memory_query` 识别（含"上次/关注/偏好/常看"等关键词）→ 直接从 Store 取偏好生成回答，不走图
+- **验证**: 新 session 问"我上次关注什么指标"正确返回偏好记录
+- **面试说法**: "验收时发现'我上次关注什么'这类问题会死循环——因为它根本不该走 SQL 管线。我加了**意图分流的快速路径**：记忆类问题直接查 Store 回答。**这让我理解：agent 的意图识别不只是'要不要查数据'，还要区分'查数据'和'查记忆'两类请求。**"

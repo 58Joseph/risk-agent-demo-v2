@@ -17,7 +17,7 @@ from agent.state import AgentState
 from agent.nodes import (
     resolve_query_node, understand_intent, select_tables_node, generate_sql_node,
     execute_query_node, analyze_data_node, generate_report_node,
-    handle_empty_node, repair_sql_node,
+    handle_empty_node, repair_sql_node, extract_preferences_node,
 )
 from agent.config import settings
 
@@ -61,7 +61,7 @@ def build_graph(checkpointer=None):
     """
     workflow = StateGraph(AgentState)
 
-    # 添加9个节点（含 Reflexion 的 repair_sql）
+    # 添加10个节点（含 Reflexion 的 repair_sql + Phase 7 的 extract_preferences）
     workflow.add_node("resolve_query", resolve_query_node)
     workflow.add_node("understand_intent", understand_intent)
     workflow.add_node("select_tables", select_tables_node)
@@ -71,6 +71,7 @@ def build_graph(checkpointer=None):
     workflow.add_node("analyze_data", analyze_data_node)
     workflow.add_node("generate_report", generate_report_node)
     workflow.add_node("handle_empty", handle_empty_node)
+    workflow.add_node("extract_preferences", extract_preferences_node)
 
     # 设置入口
     workflow.set_entry_point("resolve_query")
@@ -93,10 +94,11 @@ def build_graph(checkpointer=None):
         },
     )
 
-    # 汇聚到END
+    # 汇聚到END（Phase 7: report 后做偏好抽取再收尾）
     workflow.add_edge("analyze_data", "generate_report")
-    workflow.add_edge("generate_report", END)
-    workflow.add_edge("handle_empty", END)
+    workflow.add_edge("generate_report", "extract_preferences")
+    workflow.add_edge("handle_empty", "extract_preferences")
+    workflow.add_edge("extract_preferences", END)
 
     return workflow.compile(checkpointer=checkpointer)
 
@@ -138,29 +140,115 @@ def _write_history_to_checkpoint(config: dict, history: list):
         pass
 
 
-def run_agent(query: str, session_id: str | None = None, use_memory: bool = True) -> dict:
+def _recall_memory_context(user_id: str) -> str:
+    """从跨会话 Store 召回用户偏好，格式化为可注入的上下文文本"""
+    try:
+        from agent.memory_store import recall_user_preferences
+        prefs = recall_user_preferences(user_id)
+        if not prefs:
+            return ""
+        lines = ["[用户长期偏好（跨会话记忆）]"]
+        for p in prefs[:5]:
+            parts = []
+            if p.get("domain"):
+                parts.append(f"业务域={p['domain']}")
+            if p.get("filter"):
+                parts.append(f"常用条件={p['filter']}")
+            if p.get("metric"):
+                parts.append(f"关注指标={p['metric']}")
+            if p.get("style"):
+                parts.append(f"风格={p['style']}")
+            if parts:
+                lines.append(" - " + "，".join(parts))
+        return "\n".join(lines)
+    except Exception:
+        return ""
+
+
+# Phase 7: 记忆问答快速路径——匹配"询问历史偏好"的问题
+_MEMORY_QUERY_KEYWORDS = ["上次", "之前", "以前", "关注", "偏好", "习惯", "常看", "常查", "我喜欢", "我关心"]
+
+
+def _is_memory_query(query: str) -> bool:
+    """判断是否属于"询问用户历史偏好"类问题（不走 SQL 管线）"""
+    return any(kw in query for kw in _MEMORY_QUERY_KEYWORDS) and (
+        "指标" in query or "关注" in query or "偏好" in query
+        or "习惯" in query or "常" in query
+    )
+
+
+def _answer_from_memory(user_id: str) -> dict:
+    """从跨会话 Store 生成记忆问答的回答"""
+    from agent.memory_store import get_user_preferences
+    prefs = get_user_preferences(user_id)
+    if not prefs:
+        return {
+            "resolved_query": "我上次关注的指标",
+            "report": "目前还没有你的历史偏好记录。多问几个风控问题后，我会记住你关注的业务域和指标。",
+            "data": [], "sql": None, "error": None,
+        }
+    lines = ["根据你的历史查询，我记录到以下偏好：", ""]
+    for i, p in enumerate(prefs, 1):
+        parts = []
+        if p.get("domain"):
+            parts.append(f"业务域：{p['domain']}")
+        if p.get("filter"):
+            parts.append(f"常用条件：{p['filter']}")
+        if p.get("metric"):
+            parts.append(f"关注指标：{p['metric']}")
+        if p.get("style"):
+            parts.append(f"输出风格：{p['style']}")
+        if parts:
+            lines.append(f"{i}. " + "；".join(parts))
+    lines.append("")
+    lines.append("我可以按这些偏好直接帮你查询，例如：查一下欺诈交易的笔数。")
+    return {
+        "resolved_query": "我上次关注的指标",
+        "report": "\n".join(lines),
+        "data": [], "sql": None, "error": None,
+    }
+
+
+def run_agent(query: str, session_id: str | None = None, use_memory: bool = True,
+              user_id: str | None = None) -> dict:
     """运行Agent（多轮对话，checkpointer 持久化记忆）
 
     Args:
         query: 用户本次问题
         session_id: 会话ID（thread_id，同一会话共享记忆）；不传则每次都是新会话
         use_memory: 是否启用会话记忆（测试/单次调用可关闭）
+        user_id: 跨会话用户标识（Phase 7 长期记忆按此维度召回）；默认取 session_id
 
     Returns:
         完整状态字典，含 session_id / chat_history / resolved_query 等
     """
     sid = session_id or f"session-{uuid.uuid4().hex[:12]}"
+    uid = user_id or sid
     config = {
         "configurable": {"thread_id": sid},
         "recursion_limit": settings.max_iterations,
     }
 
+    # Phase 7: 记忆问答快速路径——"我上次关注什么指标"这类问题不走 SQL 管线
+    if use_memory and _is_memory_query(query):
+        result = _answer_from_memory(uid)
+        result["session_id"] = sid
+        result["chat_history"] = []
+        return result
+
     # 从 checkpointer 恢复历史（支持重启后继续）
     history = _get_history_from_checkpoint(config) if use_memory else []
+
+    # Phase 7: 注入跨会话用户偏好（新 session 也能感知"老用户"）
+    if use_memory:
+        mem_ctx = _recall_memory_context(uid)
+        if mem_ctx:
+            history = [{"role": "system", "content": mem_ctx}] + history
 
     initial_state: AgentState = {
         "query": query,
         "session_id": sid,
+        "user_id": uid,
         "chat_history": history,
         "resolved_query": query,
         "intent": None,
@@ -179,7 +267,9 @@ def run_agent(query: str, session_id: str | None = None, use_memory: bool = True
 
     # 回写会话记忆：把本轮（问题 -> 报告摘要）追加到历史，写回 checkpointer
     if use_memory and result.get("report"):
-        new_history = list(history) + [
+        # 排除注入的 system 记忆上下文（只回写真正的对话轮次）
+        base_history = [t for t in history if t.get("role") != "system"]
+        new_history = list(base_history) + [
             {"role": "user", "content": query},
             {"role": "assistant", "content": result["report"]},
         ]

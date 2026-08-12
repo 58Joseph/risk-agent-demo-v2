@@ -328,3 +328,43 @@ def handle_empty_node(state: AgentState) -> AgentState:
     log_node_start("handle_empty", state)
     logger.info("[handle_empty] 数据为空，返回提示")
     return {"report": EMPTY_DATA_PROMPT}
+
+
+def extract_preferences_node(state: AgentState) -> AgentState:
+    """节点8 (Phase 7): 抽取用户长期偏好写入跨会话记忆 Store
+
+    每轮对话后调用：从"用户问题 + 报告"抽取偏好（业务域/过滤条件/指标/风格），
+    写入 SqliteStore。供后续新 session 召回，实现跨会话主动服务。
+    """
+    log_node_start("extract_preferences", state)
+    start = time.time()
+    # 用跨会话 user_id（run_agent 传入），而非 session_id——保证跨会话可召回
+    user_id = state.get("user_id") or state.get("session_id") or "anonymous"
+
+    try:
+        from agent.memory_store import save_user_preferences
+        from agent.prompts import EXTRACT_PREFERENCES_PROMPT
+
+        conversation = (
+            f"用户: {state.get('query', '')}\n"
+            f"助手: {(state.get('report') or '')[:500]}"
+        )
+        llm = get_llm()
+        prompt = EXTRACT_PREFERENCES_PROMPT.format(conversation=conversation)
+        response = safe_llm_call(llm, prompt)
+        text = response.content.strip()
+        # 解析 JSON 数组（容忍 markdown 代码块包裹）
+        import json as _json
+        text = text.replace("```json", "").replace("```", "").strip()
+        prefs = _json.loads(text) if text else []
+        if isinstance(prefs, list) and prefs:
+            save_user_preferences(user_id, prefs)
+            logger.info(f"[extract_preferences] 抽取并保存 {len(prefs)} 条偏好")
+            result = {"preferences_extracted": len(prefs)}
+        else:
+            result = {"preferences_extracted": 0}
+    except Exception as e:
+        log_error("extract_preferences", e)
+        result = {"preferences_extracted": 0}
+    log_node_end("extract_preferences", result, (time.time() - start) * 1000)
+    return result
