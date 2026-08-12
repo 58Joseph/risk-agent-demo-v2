@@ -12,3 +12,5 @@ htmlcov/
 .idea/
 .workbuddy/
 *.db
+*.db-shm
+*.db-wal
