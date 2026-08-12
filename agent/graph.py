@@ -168,6 +168,98 @@ def run_agent(query: str, session_id: str | None = None, use_memory: bool = True
     return result
 
 
+def stream_agent(query: str, session_id: str | None = None, use_memory: bool = True):
+    """流式运行Agent（节点级流式输出）
+
+    用 graph.stream(stream_mode="updates") 逐节点产出，每次 yield:
+        {"node": 节点名, "status": "running"|"done", "detail": 摘要}
+    供 FastAPI SSE 推送给前端展示"正在做什么"。
+
+    与 run_agent 共用 checkpointer 历史读写，保证流式/非流式会话记忆一致。
+    """
+    sid = session_id or f"session-{uuid.uuid4().hex[:12]}"
+    config = {
+        "configurable": {"thread_id": sid},
+        "recursion_limit": settings.max_iterations,
+    }
+    history = _get_history_from_checkpoint(config) if use_memory else []
+
+    initial_state: AgentState = {
+        "query": query,
+        "session_id": sid,
+        "chat_history": history,
+        "resolved_query": query,
+        "intent": None,
+        "selected_tables": [],
+        "table_schemas": {},
+        "join_keys": {},
+        "sql": None,
+        "data": [],
+        "analysis": None,
+        "report": None,
+        "error": None,
+    }
+
+    for chunk in app_graph.stream(initial_state, config=config, stream_mode="updates"):
+        for node_name, update in chunk.items():
+            # 节点开始（stream 的 updates 模式只给结束后的更新，这里统一标记 done 带摘要）
+            detail = _node_summary(node_name, update)
+            yield {"node": node_name, "status": "done", "detail": detail, "session_id": sid}
+
+    # 取最终结果回写会话记忆
+    final = app_graph.get_state(config)
+    result = final.values if final else {}
+    if use_memory and result.get("report"):
+        new_history = list(history) + [
+            {"role": "user", "content": query},
+            {"role": "assistant", "content": result["report"]},
+        ]
+        if len(new_history) > MAX_HISTORY_TURNS * 2:
+            new_history = new_history[-(MAX_HISTORY_TURNS * 2):]
+        _write_history_to_checkpoint(config, new_history)
+        result["chat_history"] = new_history
+    result["session_id"] = sid
+    yield {"node": "__final__", "status": "done", "detail": result, "session_id": sid}
+
+
+# 节点名 -> 前端展示文案
+NODE_LABELS = {
+    "resolve_query": "指代消解",
+    "understand_intent": "意图理解",
+    "select_tables": "表选择（规则+RAG）",
+    "generate_sql": "SQL 生成",
+    "execute_query": "执行查询（安全校验）",
+    "analyze_data": "数据分析",
+    "generate_report": "报告生成",
+    "handle_empty": "空数据处理",
+}
+
+
+def _node_summary(node_name: str, update: dict) -> str:
+    """把节点更新转成一句话摘要（前端展示）"""
+    label = NODE_LABELS.get(node_name, node_name)
+    if node_name == "resolve_query":
+        return f"完成指代消解 → {update.get('resolved_query', '')}"
+    if node_name == "understand_intent":
+        return f"识别意图: {update.get('intent', '')}"
+    if node_name == "select_tables":
+        return f"选中 {len(update.get('selected_tables', []))} 张表: {', '.join(update.get('selected_tables', []))}"
+    if node_name == "generate_sql":
+        sql = (update.get("sql") or "").replace("\n", " ")
+        return f"SQL: {sql[:80]}"
+    if node_name == "execute_query":
+        n = len(update.get("data") or [])
+        err = update.get("error")
+        return f"查询 {n} 条数据" + (f"，错误: {err[:50]}" if err else "")
+    if node_name == "analyze_data":
+        return "数据分析完成"
+    if node_name == "generate_report":
+        return "报告生成完成"
+    if node_name == "handle_empty":
+        return "数据为空，已兜底"
+    return f"{label}完成"
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("🛡️ 风控数据分析 Agent 测试（多轮对话 · checkpointer 持久化）")

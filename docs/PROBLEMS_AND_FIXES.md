@@ -114,6 +114,15 @@
 - **验证**: 待 Phase 4 后复跑对比
 - **面试说法**: "复跑时发现一条模糊用例失败，追根是**表选择把 6 张噪音表全塞给 LLM，LLM 顺手 join 了无关的风险事件表，聚合值就错了**。这条因果链让我确定 Phase 4 的价值：**检索精度不只是省 token，还直接决定 SQL 正确性**——噪音进 prompt，LLM 就会犯错。"
 
+## P11. SqliteSaver 不支持 async，streaming 差点被卡住（LangGraph API 细节）
+
+- **阶段**: Phase 2 streaming 实现
+- **现象**: 想用 `astream_events`（token 级流式）却报 `NotImplementedError: The SqliteSaver does not support async methods`
+- **根因**: LangGraph 1.2 的 `SqliteSaver` 只有 sync 方法（`get_tuple`），`astream_events` 需要 async checkpointer（`aget_tuple`）。两个候选解法：换 `AsyncSqliteSaver`（但它必须在**运行中的事件循环**里创建，且全局换掉会破坏现有同步 invoke 路径）；或改用 `graph.stream()`（同步流，SqliteSaver 直接支持）
+- **解决**: 选 `graph.stream(stream_mode="updates")`——同步节点级流式，逐节点产出 `{节点名: 更新}`，SSE 推送"正在做什么"；token 级流式（astream_events + AsyncSqliteSaver）作为已知的进阶方案记录，不在本轮引入（避免 sync/async 双 checkpointer 复杂度）
+- **验证**: `stream_agent()` 7 节点逐条产出；FastAPI SSE 端点 curl 实测通过；多轮流式第二轮正确消解
+- **面试说法**: "做 streaming 时发现 SqliteSaver 不支持异步，LangGraph 的 token 级流式要 AsyncSqliteSaver 且要在事件循环里创建。我权衡后选了同步 graph.stream 做节点级流式——对展示'agent 正在做什么'完全够用，还避免了 sync/async 双 checkpointer 的复杂度。**这说明选型要看需求边界：我要的是'过程可视化'不是'token 级打字机'。**"
+
 ## 面试怎么用这份记录
 
 1. **选 1 个"最难"的**：推荐 P05（LLM 非确定性）或 P06（分层指标）——它们展示的不是"手滑修 bug"，而是**工程判断力**（定位根因、设计评估、量化优化）

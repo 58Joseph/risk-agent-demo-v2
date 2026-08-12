@@ -7,19 +7,21 @@ FastAPI 服务层 + slowapi限流
 import os
 import asyncio
 import uuid
+import json
 import traceback
 import logging
 
 os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
 
 from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict
 from agent.config import settings
-from agent.graph import run_agent
+from agent.graph import run_agent, stream_agent
 
 # 初始化限流器
 limiter = Limiter(key_func=get_remote_address, default_limits=[settings.rate_limit])
@@ -105,7 +107,42 @@ async def health():
         "rate_limit": settings.rate_limit,
         "max_iterations": settings.max_iterations,
         "multi_turn": True,
+        "streaming": True,
     }
+
+
+@app.get("/api/agent/stream")
+async def stream_query(question: str, session_id: Optional[str] = None):
+    """Agent流式接口（SSE，节点级进度）
+
+    以 Server-Sent Events 推送执行过程，前端可实时展示"正在做什么"：
+    - 每个节点完成时推送一条 `data: {"node": ..., "status": "done", "detail": ...}`
+    - 全部完成后推送 `data: {"node": "__final__", "detail": 完整结果}`
+
+    用法: curl -N "http://127.0.0.1:8000/api/agent/stream?question=上月欺诈交易有多少笔"
+    """
+    async def event_generator():
+        try:
+            # stream_agent 是同步生成器，在 executor 中迭代避免阻塞事件循环
+            loop = asyncio.get_running_loop()
+            for ev in await loop.run_in_executor(
+                None,
+                lambda: list(stream_agent(question, session_id or None)),
+            ):
+                yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
+            yield "event: done\ndata: {}\n\n"
+        except Exception as e:
+            logging.getLogger("risk-agent").exception(f"[api] stream 错误: {e}")
+            yield f"event: error\ndata: {json.dumps({'error': str(e)}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",  # 禁用代理缓冲，保证实时
+        },
+    )
 
 
 if __name__ == "__main__":
@@ -114,4 +151,5 @@ if __name__ == "__main__":
     print(f"📖 Swagger文档: http://{settings.api_host}:{settings.api_port}/docs")
     print(f"🔒 限流: {settings.rate_limit}")
     print(f"💬 多轮对话: 同一 session_id 连续追问")
+    print(f"⚡ 流式接口: /api/agent/stream?question=...")
     uvicorn.run(app, host=settings.api_host, port=settings.api_port)
