@@ -36,15 +36,22 @@ SQL_GEN_PROMPT = """你是风控SQL专家。根据用户问题生成MySQL SQL，
 2. 可使用CTE(WITH)、窗口函数(ROW_NUMBER/RANK)、GROUP BY
 3. 多表关联时务必使用正确的JOIN条件和表别名
 4. 金额用ROUND(amount,2)
-5. MySQL日期函数: DATE_SUB(NOW(), INTERVAL 1 MONTH), DATE_FORMAT(txn_time, '%Y-%m')
+5. 时间口径必须精确匹配用户用词（这是最容易出错的地方）:
+   - 「最近N天/近N天/近N个月」→ 滚动窗口: DATE_SUB(NOW(), INTERVAL N DAY/MONTH)
+   - 「本月」(自然月，月初至今) → txn_time >= DATE_FORMAT(NOW(), '%Y-%m-01') AND txn_time < DATE_ADD(DATE_FORMAT(NOW(), '%Y-%m-01'), INTERVAL 1 MONTH)
+   - 「上月」(自然月) → txn_time >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01') AND txn_time < DATE_FORMAT(NOW(), '%Y-%m-01')
+   - 按月分组/对比 → DATE_FORMAT(txn_time, '%Y-%m')
+   - 注意: 上月/本月 是自然月，不是近30天
 6. 占位符不需要，直接写完整SQL
 7. 只返回SQL，不要解释
 
-示例1 - 单表查询:
+示例1 - 单表查询(上月=上一个自然月):
 问题: 上月欺诈交易TOP10
 SQL: SELECT txn_id, user_id, amount, merchant_id
 FROM transactions
-WHERE is_fraud = 1 AND txn_time >= DATE_SUB(NOW(), INTERVAL 1 MONTH)
+WHERE is_fraud = 1
+  AND txn_time >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 MONTH), '%Y-%m-01')
+  AND txn_time < DATE_FORMAT(NOW(), '%Y-%m-01')
 ORDER BY amount DESC LIMIT 10
 
 示例2 - 双表JOIN:
@@ -89,6 +96,14 @@ JOIN blacklist b ON m.merchant_id = b.entity_id AND b.entity_type = 'merchant'
 LEFT JOIN merchant_settlements s ON m.merchant_id = s.merchant_id
 GROUP BY m.merchant_id, m.merchant_name, m.industry
 ORDER BY total_settled DESC
+
+示例6 - 自然月口径(「本月」是自然月，不是近30天):
+问题: 本月消费交易总金额
+SQL: SELECT ROUND(SUM(amount),2) AS total_amt
+FROM transactions
+WHERE txn_type = '消费'
+  AND txn_time >= DATE_FORMAT(NOW(), '%Y-%m-01')
+  AND txn_time < DATE_ADD(DATE_FORMAT(NOW(), '%Y-%m-01'), INTERVAL 1 MONTH)
 
 用户问题: {query}
 SQL:"""
