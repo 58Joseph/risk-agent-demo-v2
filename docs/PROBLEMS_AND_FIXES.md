@@ -184,6 +184,42 @@
 - **解决**: 更新 usage_example 为 `信贷申请分析、审批通过率、额度统计、用户借贷情况、IP关联的借贷风险`（追加用户视角的查询场景）
 - **验证**: BM25 将 loan_applications 排到 t08 查询第 1（更新前第 3 且被阈值砍掉）
 - **面试说法**: "调检索时发现向量和 BM25 分数都低，翻元数据才发现是**表描述写得不好**——它是'系统视角'（这表管什么），不是'用户视角'（用户会怎么问）。我把 usage_example 补上真实查询表述，召回立刻改善。**元数据质量是 RAG 的地基，模型和算法都救不了烂元数据。**"
+
+## P20. MCP stdio 通道被日志污染（UnicodeDecodeError）
+
+- **阶段**: Phase 6 MCP 化
+- **现象**: 用 stdio_client 连 MCP server 报 `UnicodeDecodeError: 'utf-8' codec can't decode byte 0xc5`，协议握手失败
+- **根因**: MCP stdio 协议只允许 stdout 输出 JSON-RPC；但项目 logging 的 StreamHandler 默认写 stdout，import agent 包即输出日志（含中文），混入 JSON-RPC 流破坏协议
+- **解决**: server 启动时**在任何 import 之前** `sys.stdout = sys.stderr`——MCP 库持有原始 stdout 描述符不受影响，业务 print/日志安全落到 stderr
+- **验证**: 握手恢复正常
+- **面试说法**: "MCP server 连不上，追根是**日志污染 stdout**——MCP 的 stdio 协议对 stdout 有严格约定，只允许 JSON-RPC，而项目日志默认写 stdout。我把 stdout 重定向到 stderr 解决。**这让我理解：MCP server 是'协议进程'，stdout 是协议通道不是日志通道。**"
+
+## P21. 环境限制：subprocess 管道被 CLI shim 拦截（换 HTTP transport 的决策）
+
+- **阶段**: Phase 6 MCP 化
+- **现象**: MultiServerMCPClient/stdio_client 连接持续报 `McpError: Connection closed`；最小化 subprocess 测试（子进程 echo 一行）读不到任何输出
+- **根因**: 开发环境的 CLI 给所有 python 进程注入 sitecustomize shim，**subprocess.PIPE 管道通信被拦截**（读返回空）。不是代码问题——bash 管道 `echo | python server` 能正常握手证明 server 本身 OK
+- **解决**: **改用 HTTP transport（streamable-http）**——server 独立常驻，client 走 HTTP 连接，完全绕开 subprocess 管道。更贴近生产（MCP server 独立部署）
+- **验证**: 双 server HTTP 连接成功，6 个工具全暴露且调用正常
+- **面试说法**: "MCP 的 stdio transport 在这个环境被进程管道限制卡住，我**果断切到 streamable-http**——server 常驻、client 走 HTTP，既绕开环境问题，也更接近生产部署形态。**这提醒我：transport 是可选实现，MCP 的协议价值（工具解耦）不绑定具体传输方式。**"
+
+## P22. 端口被环境服务占用（426 Upgrade Required 误判）
+
+- **阶段**: Phase 6 MCP 化
+- **现象**: HTTP server 启动后 curl 一直 `426 Upgrade Required`，以为是 streamable-http 协议头问题
+- **根因**: **选定的端口（9010）被环境里已有的 WebSocket++ 服务占用**——curl 命中的是别人的服务（`Server: WebSocket++`），不是我们的 uvicorn（`Server: uvicorn`，正确返回 200/406）
+- **解决**: 换端口（9100/9101），立即恢复正常
+- **验证**: 200 OK + text/event-stream
+- **面试说法**: "HTTP server 一直 426，排查发现是**端口被环境里别的服务占了**——看响应头 `Server: WebSocket++` 才意识到打错目标了。**调试网络问题先看响应头确认打的是谁，别急着怀疑协议。**"
+
+## P23. FastMCP 工具函数名与内部方法撞名（递归错误）
+
+- **阶段**: Phase 6 MCP 化
+- **现象**: `sql_validate_sql`/`sql_execute_select` 调用报 `maximum recursion depth exceeded`，但函数直接调用正常
+- **根因**: FastMCP 的 `@mcp.tool()` 装饰器用函数名注册工具，`validate_sql`/`execute_select` 太通用，与 FastMCP 内部方法名或工具 schema 生成逻辑冲突，协议层调用时递归
+- **解决**: 工具函数改名（`sql_check`/`sql_query`），避免与内部名字冲突
+- **验证**: 改名后协议层调用正常
+- **面试说法**: "MCP 工具调用递归爆栈，定位到是**工具函数名撞了 FastMCP 内部方法名**。改名后解决。**这提醒我：MCP 工具命名要带业务前缀（如 sql_），既是风格也是避坑。**"
 - **面试说法**: "Reflexion 上线后空数据用例全部死循环——我定位到条件边用 `data 为空` 判断失败，但空结果是合法查询的正常输出，不该触发重写。**这个 bug 教会我：重试机制的触发条件必须精确对应'失败'语义，空结果和报错是两回事。** 好在 Eval 立刻暴露了它——这就是评估工具的价值。"
 
 ## P15. LLM schema 幻觉：不存在的表被猜成相近表（真实失败模式，非回归）
