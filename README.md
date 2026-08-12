@@ -99,7 +99,8 @@ V2 在 V1（单体 demo）基础上完成 8 项生产级升级，全部**用 Eva
 ### 1. 环境准备
 
 ```bash
-git clone <your-repo-url> risk-agent-demo-v2 && cd risk-agent-demo-v2
+git clone https://github.com/58Joseph/risk-agent-demo-v2.git risk-agent-demo-v2
+cd risk-agent-demo-v2
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate    # Linux/Mac
