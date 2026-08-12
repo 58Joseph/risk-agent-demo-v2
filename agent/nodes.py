@@ -14,13 +14,30 @@ from langchain_deepseek import ChatDeepSeek
 from agent.state import AgentState
 from agent.config import settings
 from agent.observability import logger, log_node_start, log_node_end, log_error
-from agent.memory import format_history_for_prompt
 from agent.prompts import (
     RESOLVE_QUERY_PROMPT, INTENT_PROMPT, SQL_GEN_PROMPT, ANALYSIS_PROMPT,
     REPORT_PROMPT, EMPTY_DATA_PROMPT,
 )
 from agent.table_index import select_tables
 from agent.db_pool import get_pool
+
+
+def format_history_for_prompt(history) -> str:
+    """把会话历史格式化为可注入 Prompt 的文本
+
+    例：
+    [用户] 上月欺诈交易有多少笔
+    [助手] 上月共有 26 笔欺诈交易...
+    """
+    lines = []
+    for turn in history:
+        role_label = "用户" if turn.get("role") == "user" else "助手"
+        content = str(turn.get("content", "")).strip()
+        # 摘要截断，避免历史过长挤占上下文
+        if len(content) > 300:
+            content = content[:300] + "..."
+        lines.append(f"[{role_label}] {content}")
+    return "\n".join(lines)
 
 # 设置HuggingFace镜像
 os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"

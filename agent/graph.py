@@ -1,11 +1,18 @@
 """
 LangGraph 状态图构建
 8节点工作流（含指代消解）+ 2个条件边
-多轮对话：run_agent 支持 session_id + 会话记忆
+多轮对话：checkpointer（SQLite持久化）按 thread_id 管理会话记忆
+
+V2 变化（Phase 2）:
+- 用 LangGraph 原生 checkpointer（SqliteSaver）替换自写 memory.py
+  - thread_id = session_id：同一会话共享记忆
+  - SQLite 持久化：服务重启后会话历史不丢（durable execution）
+  - 支持 time-travel 调试 / 断点恢复
 """
 import os
 import uuid
 from langgraph.graph import StateGraph, END
+from langgraph.checkpoint.sqlite import SqliteSaver
 from agent.state import AgentState
 from agent.nodes import (
     resolve_query_node, understand_intent, select_tables_node, generate_sql_node,
@@ -13,7 +20,9 @@ from agent.nodes import (
     handle_empty_node,
 )
 from agent.config import settings
-from agent.memory import get_memory
+
+# 会话历史裁剪：只保留最近 N 轮（每轮 = user + assistant 两条）
+MAX_HISTORY_TURNS = 6
 
 
 def should_handle_empty(state: AgentState) -> str:
@@ -23,8 +32,13 @@ def should_handle_empty(state: AgentState) -> str:
     return "analyze_data"
 
 
-def build_graph():
-    """构建LangGraph状态图"""
+def build_graph(checkpointer=None):
+    """构建LangGraph状态图
+
+    Args:
+        checkpointer: 可选持久化后端（SqliteSaver/InMemorySaver等）；
+                      不传则无记忆（测试用）
+    """
     workflow = StateGraph(AgentState)
 
     # 添加8个节点
@@ -61,27 +75,65 @@ def build_graph():
     workflow.add_edge("generate_report", END)
     workflow.add_edge("handle_empty", END)
 
-    return workflow.compile()
+    return workflow.compile(checkpointer=checkpointer)
 
 
-# 全局图实例
-app_graph = build_graph()
+# 全局图实例：SQLite checkpointer 持久化会话记忆
+# checkpoints.db 落盘在工作目录（gitignore 已忽略 *.db）
+# 注: SqliteSaver.from_conn_string() 返回 context manager（with 块内使用）；
+#     长期运行的服务需自持连接（check_same_thread=False 适配 FastAPI 多线程）
+_checkpointer = None
+if getattr(settings, "checkpoint_enabled", True):
+    import sqlite3
+    _cp_conn = sqlite3.connect(
+        getattr(settings, "checkpoint_path", "checkpoints.db"),
+        check_same_thread=False,
+    )
+    _checkpointer = SqliteSaver(_cp_conn)
+app_graph = build_graph(checkpointer=_checkpointer)
+
+
+def _get_history_from_checkpoint(config: dict) -> list:
+    """从 checkpointer 读取该 thread 的会话历史（跨进程/重启可恢复）"""
+    if app_graph.checkpointer is None:
+        return []
+    try:
+        snap = app_graph.get_state(config)
+        history = (snap.values or {}).get("chat_history") or []
+        return list(history)
+    except Exception:
+        return []
+
+
+def _write_history_to_checkpoint(config: dict, history: list):
+    """把最新会话历史写回 checkpointer（供下一轮读取）"""
+    if app_graph.checkpointer is None:
+        return
+    try:
+        app_graph.update_state(config, {"chat_history": history})
+    except Exception:
+        pass
 
 
 def run_agent(query: str, session_id: str | None = None, use_memory: bool = True) -> dict:
-    """运行Agent（支持多轮对话）
+    """运行Agent（多轮对话，checkpointer 持久化记忆）
 
     Args:
         query: 用户本次问题
-        session_id: 会话ID（同一会话共享记忆）；不传则每次都是新会话
+        session_id: 会话ID（thread_id，同一会话共享记忆）；不传则每次都是新会话
         use_memory: 是否启用会话记忆（测试/单次调用可关闭）
 
     Returns:
         完整状态字典，含 session_id / chat_history / resolved_query 等
     """
-    memory = get_memory() if use_memory else None
     sid = session_id or f"session-{uuid.uuid4().hex[:12]}"
-    history = memory.get_history(sid) if memory else []
+    config = {
+        "configurable": {"thread_id": sid},
+        "recursion_limit": settings.max_iterations,
+    }
+
+    # 从 checkpointer 恢复历史（支持重启后继续）
+    history = _get_history_from_checkpoint(config) if use_memory else []
 
     initial_state: AgentState = {
         "query": query,
@@ -98,16 +150,19 @@ def run_agent(query: str, session_id: str | None = None, use_memory: bool = True
         "report": None,
         "error": None,
     }
-    # recursion_limit 防止Agent死循环
-    result = app_graph.invoke(
-        initial_state,
-        config={"recursion_limit": settings.max_iterations},
-    )
+    result = app_graph.invoke(initial_state, config=config)
 
-    # 回写会话记忆：把本轮（问题 -> 报告摘要）存入历史
-    if memory and result.get("report"):
-        memory.add_turn(sid, query, result["report"])
-        result["chat_history"] = memory.get_history(sid)
+    # 回写会话记忆：把本轮（问题 -> 报告摘要）追加到历史，写回 checkpointer
+    if use_memory and result.get("report"):
+        new_history = list(history) + [
+            {"role": "user", "content": query},
+            {"role": "assistant", "content": result["report"]},
+        ]
+        # 裁剪：保留最近 MAX_HISTORY_TURNS 轮
+        if len(new_history) > MAX_HISTORY_TURNS * 2:
+            new_history = new_history[-(MAX_HISTORY_TURNS * 2):]
+        _write_history_to_checkpoint(config, new_history)
+        result["chat_history"] = new_history
 
     result["session_id"] = sid
     return result
@@ -115,7 +170,7 @@ def run_agent(query: str, session_id: str | None = None, use_memory: bool = True
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("🛡️ 风控数据分析 Agent 测试（多轮对话）")
+    print("🛡️ 风控数据分析 Agent 测试（多轮对话 · checkpointer 持久化）")
     print("=" * 60)
 
     sid = "test-session-demo"

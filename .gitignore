@@ -11,3 +11,4 @@ htmlcov/
 .gradio/
 .idea/
 .workbuddy/
+*.db

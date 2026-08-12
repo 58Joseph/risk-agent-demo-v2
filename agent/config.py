@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     db_pool_min_size: int = 2
     db_pool_max_size: int = 5
 
+    # Checkpointer（V2 会话记忆持久化）
+    checkpoint_enabled: bool = True
+    checkpoint_path: str = "checkpoints.db"
+
     # Langfuse 可观测性（可选）
     langfuse_public_key: Optional[str] = None
     langfuse_secret_key: Optional[str] = None
