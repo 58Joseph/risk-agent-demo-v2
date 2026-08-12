@@ -272,3 +272,12 @@
 - **解决**: ① 多轮记忆测试场景传 `use_cache=False`——**测试关注的是 checkpointer，不是缓存**，语义缓存是跨会话优化，不该污染单测语义；② `_sanitize_result` 清洗（只保关键字段，坏数据剔除 data/analysis）+ try/except 兜底，写入失败不影响主流程
 - **验证**: 49 pytest 全过；真实场景"上月欺诈交易"第二次命中（sim=1.0，省 2638 tokens）
 - **面试说法**: "做语义缓存时发现 mock 测试的短句会被误命中——短句向量信息量少，相似度天然虚高。我的处理是**测试/评估环境强制 use_cache=False 保证真实性，生产按 TTL + 阈值防陈旧和误判**。这让我理解：缓存类优化必须区分'评估环境'和'生产环境'，评估里任何命中都会掩盖真实模型能力。"
+
+## P28. Reflexion 完整循环路径超出 recursion_limit（隐藏的边界问题被 LLM 波动逼出）
+
+- **阶段**: Phase 8 Eval 复跑
+- **现象**: t15（删除意图被拦）/t17（salary 表不存在）报 `Recursion limit of 10 reached`，Eval 从 95% 掉到 85%
+- **根因**: **图的最大步数（recursion_limit=10）小于 Reflexion 完整循环的最长路径**。触发链：execute_query 失败 → repair_sql → execute_query → repair_sql → ...（最多 3 轮）→ handle_empty → END，整条路径约 12 步 > 10。之前 t17 失败是"LLM 猜 transactions 表生成可执行 SQL"（路径短，不触发循环），这次 LLM 生成真正报错的 SQL 走满循环，把隐藏边界逼出来
+- **解决**: `MAX_ITERATIONS` 10 → 20（.env + config 默认值同步；完整循环 12 步 + 余量）
+- **验证**: 待单独跑 t15/t17 确认
+- **面试说法**: "Eval 复跑时 3 条用例撞 Recursion limit，追根是**Reflexion 完整循环的最长路径（约 12 步）超过了我设的图步数上限（10）**——之前 LLM 从没走过这么深的路径，是概率性波动把它逼出来的。这让我理解：**配置安全边界的正确方式是'最大合法路径 + 余量'，而不是'日常路径刚好够'**；也再次证明 Eval 跑多轮的价值——它能暴露平时不触发的边界。"

@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     gradio_port: int = 7860
 
     # Agent
-    max_iterations: int = 10
+    # recursion_limit：完整 Reflexion 循环路径约 12 步（7 节点 + repair 最多 3 轮），
+    # 取 20 留足余量，避免执行失败重写场景撞 limit（P28）
+    max_iterations: int = 20
     llm_temperature: float = 0
     request_timeout: int = 60
 
