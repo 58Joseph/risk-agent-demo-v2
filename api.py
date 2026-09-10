@@ -14,7 +14,7 @@ import logging
 os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
 
 from fastapi import FastAPI, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, FileResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
@@ -141,6 +141,23 @@ async def stream_query(question: str, session_id: Optional[str] = None):
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",  # 禁用代理缓冲，保证实时
+        },
+    )
+
+
+# ---- 独立前端页面（web/index.html，ChatGPT 风格多会话聊天 UI）----
+WEB_INDEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
+
+
+@app.get("/", include_in_schema=False)
+async def web_index():
+    """返回独立前端页面（不干扰 /api/* 与 /docs 路由）"""
+    return FileResponse(
+        WEB_INDEX,
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
+            "Expires": "0",
         },
     )
 

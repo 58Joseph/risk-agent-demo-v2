@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🛡️ 风控数据分析 Agent</title>
+<style>
+  :root {
+    --sidebar-bg: #1c2533; --sidebar-hover: #2a3648; --sidebar-active: #33506f;
+    --sidebar-text: #cbd5e1; --sidebar-muted: #8ba0b5;
+    --main-bg: #f5f7fa; --panel-bg: #ffffff; --border: #e3e8ef;
+    --text: #1f2937; --muted: #6b7280;
+    --primary: #185fa5; --primary-soft: #e6f1fb;
+    --green: #3b6d11; --green-soft: #eaf3de;
+    --amber: #854f0b; --amber-soft: #faf0da;
+    --red: #a32d2d; --red-soft: #fcebeb;
+    --radius: 12px;
+    --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text); background: var(--main-bg); overflow: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; }
+  input, textarea { font-family: inherit; }
+
+  /* ── 布局 ── */
+  .app { display: flex; height: 100vh; }
+
+  /* ── 侧边栏 ── */
+  .sidebar {
+    width: 264px; flex-shrink: 0; background: var(--sidebar-bg);
+    display: flex; flex-direction: column; color: var(--sidebar-text);
+  }
+  .sidebar-head { padding: 16px 14px 10px; display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+    background: linear-gradient(135deg, #185fa5, #2e8bd8);
+    display: flex; align-items: center; justify-content: center; font-size: 17px;
+  }
+  .brand { font-size: 14px; font-weight: 600; color: #fff; line-height: 1.3; }
+  .brand small { display: block; font-size: 11px; font-weight: 400; color: var(--sidebar-muted); }
+  .new-btn {
+    margin: 4px 14px 10px; padding: 9px 12px; border-radius: 9px;
+    background: var(--sidebar-hover); color: #e5edf5; font-size: 13px;
+    display: flex; align-items: center; gap: 8px; transition: background .15s;
+  }
+  .new-btn:hover { background: var(--sidebar-active); }
+  .new-btn svg { width: 15px; height: 15px; }
+  .session-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+  .session-list::-webkit-scrollbar { width: 5px; }
+  .session-list::-webkit-scrollbar-thumb { background: #3a4757; border-radius: 3px; }
+  .session-item {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 9px 10px; border-radius: 8px; margin-bottom: 2px;
+    font-size: 13px; color: var(--sidebar-text); text-align: left;
+    transition: background .12s; position: relative;
+  }
+  .session-item:hover { background: var(--sidebar-hover); }
+  .session-item.active { background: var(--sidebar-active); color: #fff; }
+  .session-item .chat-icon { width: 15px; height: 15px; flex-shrink: 0; opacity: .75; }
+  .session-item .title {
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .session-item .del {
+    width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+    color: var(--sidebar-muted); font-size: 13px; line-height: 1;
+    display: none; align-items: center; justify-content: center;
+  }
+  .session-item:hover .del { display: flex; }
+  .session-item .del:hover { background: rgba(255,255,255,.12); color: #fca5a5; }
+  .sidebar-foot { padding: 12px 14px; border-top: 1px solid #2a3648; font-size: 11px; color: var(--sidebar-muted); }
+  .sidebar-foot .status { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+  .dot.err { background: #f87171; }
+
+  /* ── 主区 ── */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .main-head {
+    height: 56px; flex-shrink: 0; display: flex; align-items: center;
+    padding: 0 22px; background: var(--panel-bg); border-bottom: 1px solid var(--border);
+  }
+  .main-head h1 { font-size: 15px; font-weight: 600; }
+  .main-head .sub { font-size: 12px; color: var(--muted); margin-left: 12px; }
+  .main-head .spacer { flex: 1; }
+  .clear-btn {
+    font-size: 12.5px; color: var(--muted); padding: 6px 12px; border-radius: 7px;
+    border: 1px solid var(--border); background: #fff; transition: all .15s;
+  }
+  .clear-btn:hover { color: var(--red); border-color: #f3c4c4; }
+
+  /* ── 消息区 ── */
+  .chat { flex: 1; overflow-y: auto; padding: 24px 0 10px; }
+  .chat-inner { max-width: 860px; margin: 0 auto; padding: 0 22px; }
+  .chat::-webkit-scrollbar { width: 8px; }
+  .chat::-webkit-scrollbar-thumb { background: #d5dbe3; border-radius: 4px; }
+
+  /* 欢迎屏 */
+  .welcome { text-align: center; padding: 60px 20px 30px; }
+  .welcome .big-logo {
+    width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 18px;
+    background: linear-gradient(135deg, #185fa5, #2e8bd8);
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+  }
+  .welcome h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .welcome p { color: var(--muted); font-size: 14px; max-width: 520px; margin: 0 auto 26px; line-height: 1.8; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 640px; margin: 0 auto; }
+  .chip {
+    padding: 9px 14px; border-radius: 999px; background: var(--panel-bg);
+    border: 1px solid var(--border); font-size: 13px; color: var(--primary);
+    transition: all .15s;
+  }
+  .chip:hover { border-color: var(--primary); background: var(--primary-soft); }
+
+  /* 消息气泡 */
+  .msg { display: flex; gap: 12px; margin: 20px 0; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .avatar.user { background: #e5e9f0; }
+  .avatar.agent { background: linear-gradient(135deg, #185fa5, #2e8bd8); }
+  .msg-body { flex: 1; min-width: 0; padding-top: 4px; }
+  .msg-body .name { font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .bubble {
+    background: var(--panel-bg); border: 1px solid var(--border); border-radius: 4px 12px 12px 12px;
+    padding: 12px 16px; font-size: 14px; line-height: 1.75; word-break: break-word;
+  }
+  .msg.user .bubble { background: var(--primary-soft); border-color: #cfe4f7; border-radius: 12px 4px 12px 12px; }
+  .bubble p { margin: 6px 0; }
+  .bubble p:first-child { margin-top: 0; } .bubble p:last-child { margin-bottom: 0; }
+  .bubble h1,.bubble h2,.bubble h3 { margin: 14px 0 8px; line-height: 1.4; }
+  .bubble h1 { font-size: 17px; } .bubble h2 { font-size: 16px; } .bubble h3 { font-size: 15px; }
+  .bubble ul,.bubble ol { padding-left: 20px; margin: 6px 0; }
+  .bubble li { margin: 3px 0; }
+  .bubble code {
+    font-family: var(--mono); font-size: 12.5px; background: #eef1f5;
+    padding: 1px 5px; border-radius: 4px; color: #b0281a;
+  }
+  .bubble pre {
+    background: #1e2430; color: #e6e9ef; border-radius: 8px; padding: 12px 14px;
+    overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; margin: 8px 0;
+  }
+  .bubble pre code { background: none; color: inherit; padding: 0; }
+  .bubble strong { font-weight: 600; }
+  .bubble hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+  /* 节点进度 */
+  .progress { display: flex; flex-direction: column; gap: 6px; }
+  .step { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .step .spinner {
+    width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0;
+    border: 2px solid #d0d7e0; border-top-color: var(--primary);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .step.done { color: var(--green); }
+  .step.done .spinner { border-color: var(--green); border-top-color: var(--green); background: none; animation: none; }
+  .step.done .tick { color: var(--green); }
+  .step .detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; color: var(--muted); font-size: 12px; }
+
+  /* 折叠面板 */
+  details.meta {
+    margin-top: 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: #fafbfc; overflow: hidden;
+  }
+  details.meta summary {
+    padding: 8px 12px; font-size: 12.5px; font-weight: 600; color: var(--muted);
+    cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px;
+  }
+  details.meta summary:hover { color: var(--primary); }
+  details.meta .meta-body { padding: 0 14px 12px; font-size: 12.5px; color: #374151; line-height: 1.7; }
+  details.meta .meta-body .kv { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; }
+  details.meta .meta-body code { font-family: var(--mono); font-size: 12px; background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
+  details.meta .meta-body .empty-hint { color: var(--muted); font-style: italic; }
+  details.meta .meta-table {
+    width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 12px;
+    font-family: var(--mono); background: #fff;
+  }
+  details.meta .meta-table th, details.meta .meta-table td {
+    border: 1px solid var(--border); padding: 4px 8px; text-align: left;
+    white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+  }
+  details.meta .meta-table th { background: #f0f3f7; font-weight: 600; color: #374151; }
+  details.meta .meta-table tr:nth-child(even) td { background: #fafbfc; }
+
+  /* 错误 */
+  .bubble.error { background: var(--red-soft); border-color: #f3c4c4; color: var(--red); }
+
+  /* ── 输入区 ── */
+  .input-bar { flex-shrink: 0; padding: 14px 22px 20px; }
+  .input-box {
+    max-width: 860px; margin: 0 auto; background: var(--panel-bg);
+    border: 1.5px solid var(--border); border-radius: var(--radius);
+    display: flex; align-items: flex-end; padding: 10px 12px; transition: border-color .15s;
+    box-shadow: 0 2px 8px rgba(16, 32, 56, .05);
+  }
+  .input-box:focus-within { border-color: var(--primary); }
+  .input-box textarea {
+    flex: 1; border: none; outline: none; resize: none; font-size: 14px; line-height: 1.6;
+    max-height: 160px; background: transparent; color: var(--text); padding: 4px 6px;
+  }
+  .input-box textarea::placeholder { color: #9ca3af; }
+  .send-btn {
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center;
+    transition: all .15s; margin-left: 8px;
+  }
+  .send-btn:hover { background: #124a7d; }
+  .send-btn:disabled { background: #c3ccd6; cursor: not-allowed; }
+  .send-btn svg { width: 18px; height: 18px; }
+  .input-hint { max-width: 860px; margin: 8px auto 0; font-size: 11.5px; color: #9ca3af; text-align: center; }
+
+  @media (max-width: 720px) {
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <div class="logo">🛡️</div>
+      <div class="brand">风控数据分析 Agent<small>LangGraph · NL2SQL · MCP</small></div>
+    </div>
+    <button class="new-btn" onclick="newSession()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      新建会话
+    </button>
+    <div class="session-list" id="sessionList"></div>
+    <div class="sidebar-foot">
+      <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">连接中…</span></div>
+      <div>同一会话内支持多轮追问（那风险事件呢？）</div>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="main">
+    <div class="main-head">
+      <h1>🛡️ 风控数据分析 Agent</h1>
+      <span class="sub" id="sessionTitle">未选择会话</span>
+      <div class="spacer"></div>
+      <button class="clear-btn" onclick="clearCurrent()">🧹 清空当前会话</button>
+    </div>
+    <div class="chat" id="chat"><div class="chat-inner" id="chatInner"></div></div>
+    <div class="input-bar">
+      <div class="input-box">
+        <textarea id="input" rows="1" placeholder="用自然语言问风控数据问题，如：上月欺诈交易有多少笔（Enter 发送，Shift+Enter 换行）"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="发送">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </button>
+      </div>
+      <div class="input-hint">示例：「上月欺诈交易有多少笔」「高风险用户的交易情况」「那风险事件呢？」（多轮追问）</div>
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+const SESSIONS_KEY = "risk_agent_sessions_v1";
+const EXAMPLES = [
+  "上月欺诈交易有多少笔",
+  "高风险用户的交易情况",
+  "本月风险事件统计",
+  "被拉黑商户的结算总额是多少",
+  "哪种交易类型的欺诈率最高",
+];
+let sessions = loadSessions();
+let currentId = sessions[0] ? sessions[0].id : null;
+let busy = false;
+
+/* ───────── 会话持久化 ───────── */
+function loadSessions() {
+  try { return JSON.parse(localStorage.getItem(SESSIONS_KEY)) || []; }
+  catch (e) { return []; }
+}
+function saveSessions() {
+  localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+}
+function getSession(id) {
+  return sessions.find(s => s.id === id);
+}
+function newSession() {
+  const s = { id: genId(), title: "新会话", messages: [], ts: Date.now() };
+  sessions.unshift(s);
+  saveSessions();
+  switchSession(s.id);
+}
+function switchSession(id) {
+  currentId = id;
+  renderSidebar();
+  renderChat();
+}
+function deleteSession(id) {
+  sessions = sessions.filter(s => s.id !== id);
+  if (currentId === id) currentId = sessions.length ? sessions[0].id : null;
+  saveSessions();
+  renderSidebar();
+  renderChat();
+}
+function clearCurrent() {
+  const s = getSession(currentId);
+  if (!s) return;
+  s.messages = [];
+  saveSessions();
+  renderChat();
+}
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+/* ───────── 渲染 ───────── */
+function renderSidebar() {
+  const list = document.getElementById("sessionList");
+  list.innerHTML = "";
+  for (const s of sessions) {
+    const item = document.createElement("div");
+    item.className = "session-item" + (s.id === currentId ? " active" : "");
+    item.innerHTML =
+      '<svg class="chat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+      '<span class="title"></span>' +
+      '<button class="del" title="删除会话">✕</button>';
+    item.querySelector(".title").textContent = s.title;
+    item.onclick = () => switchSession(s.id);
+    item.querySelector(".del").onclick = (e) => {
+      e.stopPropagation();
+      deleteSession(s.id);
+    };
+    list.appendChild(item);
+  }
+  document.getElementById("sessionTitle").textContent =
+    getSession(currentId) ? getSession(currentId).title : "未选择会话";
+}
+
+function renderChat() {
+  const s = getSession(currentId);
+  const inner = document.getElementById("chatInner");
+  inner.innerHTML = "";
+  if (!s || s.messages.length === 0) {
+    renderWelcome(inner);
+    return;
+  }
+  for (const m of s.messages) {
+    appendMessageDom(inner, m, false);
+  }
+  inner.scrollTop = 0;
+  document.getElementById("chat").scrollTop = document.getElementById("chat").scrollHeight;
+}
+
+function renderWelcome(inner) {
+  inner.innerHTML = `
+    <div class="welcome">
+      <div class="big-logo">🛡️</div>
+      <h2>风控数据分析 Agent</h2>
+      <p>基于 LangGraph 构建的中文 NL2SQL 智能体：自然语言提问，自动完成指代消解 → 意图理解 → 表选择 → SQL 生成 → 执行 → 自愈 → 分析 → 报告。同一会话内可连续追问。</p>
+      <div class="chips">
+        ${EXAMPLES.map(e => `<button class="chip">${e}</button>`).join("")}
+      </div>
+    </div>`;
+  inner.querySelectorAll(".chip").forEach(chip => {
+    chip.onclick = () => {
+      document.getElementById("input").value = chip.textContent;
+      document.getElementById("input").focus();
+    };
+  });
+}
+
+function appendMessageDom(inner, m, scroll) {
+  const isUser = m.role === "user";
+  const wrap = document.createElement("div");
+  wrap.className = "msg";
+  wrap.innerHTML = `
+    <div class="avatar ${isUser ? "user" : "agent"}">${isUser ? "👤" : "🛡️"}</div>
+    <div class="msg-body">
+      <div class="name">${isUser ? "你" : "风控 Agent"}</div>
+      <div class="bubble ${m.error ? "error" : ""}"></div>
+    </div>`;
+  const bubble = wrap.querySelector(".bubble");
+  if (isUser) {
+    bubble.innerHTML = escapeHtml(m.content).replace(/\n/g, "<br>");
+  } else {
+    if (m.content) bubble.innerHTML = mdToHtml(m.content);
+    if (m.meta) bubble.appendChild(metaPanel(m.meta));
+    if (m.error && !m.content) bubble.textContent = "❌ " + m.error;
+  }
+  inner.appendChild(wrap);
+  if (scroll) {
+    const chat = document.getElementById("chat");
+    chat.scrollTop = chat.scrollHeight;
+  }
+}
+
+function metaPanel(meta) {
+  meta = meta || {};
+  const d = document.createElement("details");
+  d.className = "meta";
+  d.innerHTML = "<summary>📋 技术细节（意图 / 选中表 / SQL / 数据）</summary><div class='meta-body'></div>";
+  const body = d.querySelector(".meta-body");
+
+  let html = '<div class="kv">';
+  // 意图
+  if (meta.intent) html += `<span>意图：<code>${escapeHtml(meta.intent)}</code></span>`;
+  else html += '<span class="empty-hint">意图：（无）</span>';
+  // 选中表 —— 无论是否为空都渲染
+  const tables = (Array.isArray(meta.tables) && meta.tables.length)
+    ? meta.tables.join(", ")
+    : "（无）";
+  html += `<span>选中表：<code>${escapeHtml(tables)}</code></span>`;
+  // 消解后问题
+  if (meta.resolved && meta.resolved !== meta.question) {
+    html += `<span>消解后问题：<code>${escapeHtml(meta.resolved)}</code></span>`;
+  }
+  html += "</div>";
+
+  // SQL —— 无论是否为空都渲染
+  html += "<div><b>SQL</b></div>";
+  if (meta.sql) {
+    html += "<pre><code>" + escapeHtml(meta.sql) + "</code></pre>";
+  } else {
+    html += '<div class="empty-hint">（无）</div>';
+  }
+
+  // 数据 —— 用表格渲染，空数据也显示占位
+  const data = Array.isArray(meta.data) ? meta.data : [];
+  html += `<div><b>数据（共 ${data.length} 行，显示前 5 行）</b></div>`;
+  if (data.length) {
+    const rows = data.slice(0, 5);
+    // 汇总所有出现的字段作为表头（保持出现顺序）
+    const keys = [];
+    for (const r of rows) {
+      for (const k of Object.keys(r || {})) {
+        if (!keys.includes(k)) keys.push(k);
+      }
+    }
+    if (keys.length) {
+      html += '<div style="overflow-x:auto"><table class="meta-table"><thead><tr>';
+      html += keys.map(k => `<th>${escapeHtml(k)}</th>`).join("");
+      html += "</tr></thead><tbody>";
+      for (const r of rows) {
+        html += "<tr>" + keys.map(k => {
+          const v = r ? r[k] : undefined;
+          return `<td>${escapeHtml(v === null || v === undefined ? "NULL" : String(v))}</td>`;
+        }).join("") + "</tr>";
+      }
+      html += "</tbody></table></div>";
+    } else {
+      html += '<div class="empty-hint">（行内无字段）</div>';
+    }
+  } else {
+    html += '<div class="empty-hint">（查询无返回数据）</div>';
+  }
+
+  body.innerHTML = html;
+  return d;
+}
+
+/* ───────── Markdown 轻量渲染 ───────── */
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function inlineMd(s) {
+  s = escapeHtml(s);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  return s;
+}
+function mdToHtml(src) {
+  const lines = src.split("\n");
+  let html = "", i = 0, inCode = false, codeBuf = [], listType = null;
+  const closeList = () => {
+    if (listType) { html += listType === "ul" ? "</ul>" : "</ol>"; listType = null; }
+  };
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.trim().startsWith("```")) {
+      if (inCode) {
+        html += "<pre><code>" + escapeHtml(codeBuf.join("\n")) + "</code></pre>";
+        codeBuf = []; inCode = false;
+      } else {
+        closeList(); inCode = true;
+      }
+      i++; continue;
+    }
+    if (inCode) { codeBuf.push(line); i++; continue; }
+    if (/^#{1,3}\s/.test(line)) {
+      closeList();
+      const level = line.match(/^#+/)[0].length;
+      const text = line.replace(/^#{1,3}\s*/, "");
+      html += `<h${level}>${inlineMd(text)}</h${level}>`;
+    } else if (/^\s*[-*]\s+/.test(line)) {
+      if (listType !== "ul") { closeList(); html += "<ul>"; listType = "ul"; }
+      html += "<li>" + inlineMd(line.replace(/^\s*[-*]\s+/, "")) + "</li>";
+    } else if (/^\s*\d+\.\s+/.test(line)) {
+      if (listType !== "ol") { closeList(); html += "<ol>"; listType = "ol"; }
+      html += "<li>" + inlineMd(line.replace(/^\s*\d+\.\s+/, "")) + "</li>";
+    } else if (line.trim() === "") {
+      closeList();
+    } else {
+      closeList();
+      html += "<p>" + inlineMd(line) + "</p>";
+    }
+    i++;
+  }
+  if (inCode) html += "<pre><code>" + escapeHtml(codeBuf.join("\n")) + "</code></pre>";
+  closeList();
+  return html;
+}
+
+/* ───────── 发送 & SSE ───────── */
+function ensureSession() {
+  if (!currentId) newSession();
+  return getSession(currentId);
+}
+
+function sendMessage() {
+  if (busy) return;
+  const input = document.getElementById("input");
+  const text = input.value.trim();
+  if (!text) return;
+  const s = ensureSession();
+  if (s.title === "新会话" || s.messages.length === 0) {
+    s.title = text.length > 12 ? text.slice(0, 12) + "…" : text;
+  }
+  s.messages.push({ role: "user", content: text });
+  input.value = "";
+  autoResize();
+  renderSidebar();
+  renderChat();
+  runAgent(s, text);
+}
+
+function runAgent(s, question) {
+  busy = true;
+  setBusy(true);
+  const placeholder = { role: "assistant", content: "", meta: null, _progress: [] };
+  s.messages.push(placeholder);
+  const inner = document.getElementById("chatInner");
+  appendMessageDom(inner, placeholder, true);
+  const bubbles = inner.querySelectorAll(".bubble");
+  const bubble = bubbles[bubbles.length - 1];
+
+  const prog = document.createElement("div");
+  prog.className = "progress";
+  bubble.appendChild(prog);
+
+  const url = `/api/agent/stream?question=${encodeURIComponent(question)}&session_id=${encodeURIComponent(s.id)}`;
+  fetch(url)
+    .then(resp => {
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      const pump = () => reader.read().then(({ done, value }) => {
+        if (done) return;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split("\n\n");
+        buf = parts.pop();
+        for (const part of parts) handleSSE(part);
+        return pump();
+      });
+      return pump();
+    })
+    .then(() => finalize())
+    .catch(err => {
+      const p = prog;
+      p.innerHTML = `<div class="step" style="color:var(--red)">请求失败：${escapeHtml(err.message)}（请确认 FastAPI 服务已启动）</div>`;
+      placeholder.error = err.message;
+      saveSessions();
+      busy = false; setBusy(false);
+    });
+
+  function handleSSE(part) {
+    for (const line of part.split("\n")) {
+      if (!line.startsWith("data:")) continue;
+      const raw = line.slice(5).trim();
+      if (!raw) continue;
+      let ev;
+      try { ev = JSON.parse(raw); } catch (e) { continue; }
+      if (!ev) continue;
+      // 后端 event: error 推送的是 {error: "..."}，没有 node 字段
+      if (ev.error) {
+        placeholder.error = ev.error;
+        return;                                   // 出错后不再等待 __final__
+      }
+      if (!ev.node) continue;                     // 忽略空事件（后端收尾的 data: {}）
+      if (ev.node === "__final__") {
+        window._finalDetail = ev.detail || {};
+      } else {
+        addStep(ev);
+      }
+    }
+  }
+
+  function addStep(ev) {
+    const label = NODE_LABELS[ev.node] || ev.node;
+    const detail = ev.detail || "";
+    const row = document.createElement("div");
+    row.className = "step done";
+    row.innerHTML = `<span class="tick">✓</span><span>${escapeHtml(label)}</span><span class="detail">${escapeHtml(detail)}</span>`;
+    prog.appendChild(row);
+    document.getElementById("chat").scrollTop = document.getElementById("chat").scrollHeight;
+  }
+
+  function finalize() {
+    const d = window._finalDetail || {};
+    window._finalDetail = null;
+    prog.remove();
+    if (placeholder.error || d.error) {
+      const errMsg = placeholder.error || d.error || "未知错误";
+      bubble.classList.add("error");
+      bubble.textContent = "❌ " + errMsg;
+      placeholder.content = "";
+    } else {
+      placeholder.content = d.report || "（无结果）";
+      placeholder.meta = {
+        intent: d.intent, tables: d.selected_tables, sql: d.sql,
+        data: d.data, resolved: d.resolved_query, question: question,
+      };
+      bubble.innerHTML = mdToHtml(placeholder.content);
+      if (placeholder.meta) bubble.appendChild(metaPanel(placeholder.meta));
+    }
+    saveSessions();
+    busy = false;
+    setBusy(false);
+    renderSidebar();
+    document.getElementById("chat").scrollTop = document.getElementById("chat").scrollHeight;
+  }
+}
+
+const NODE_LABELS = {
+  resolve_query: "指代消解", understand_intent: "意图理解", select_tables: "表选择",
+  generate_sql: "SQL 生成", execute_query: "执行查询", analyze_data: "数据分析",
+  generate_report: "报告生成", handle_empty: "空数据处理", extract_preferences: "偏好抽取",
+};
+
+function setBusy(b) {
+  document.getElementById("sendBtn").disabled = b;
+}
+
+/* ───────── 输入框自适应 & 快捷键 ───────── */
+const inputEl = document.getElementById("input");
+function autoResize() {
+  inputEl.style.height = "auto";
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + "px";
+}
+inputEl.addEventListener("input", autoResize);
+inputEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+/* ───────── 健康检查 ───────── */
+function checkHealth() {
+  fetch("/health")
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(d => {
+      document.getElementById("statusDot").className = "dot";
+      document.getElementById("statusText").textContent = `已连接 · 限流 ${d.rate_limit || "-"}`;
+    })
+    .catch(() => {
+      document.getElementById("statusDot").className = "dot err";
+      document.getElementById("statusText").textContent = "后端未连接（8000 端口）";
+    });
+}
+
+/* ───────── 初始化 ───────── */
+(function init() {
+  if (sessions.length === 0) newSession();
+  else if (!currentId) currentId = sessions[0].id;
+  renderSidebar();
+  renderChat();
+  checkHealth();
+  setInterval(checkHealth, 15000);
+})();
+</script>
+</body>
+</html>
