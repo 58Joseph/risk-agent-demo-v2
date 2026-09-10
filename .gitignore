@@ -16,3 +16,5 @@ htmlcov/
 *.db-wal
 *.db
 semantic_cache.json
+*.log
+server_*.log

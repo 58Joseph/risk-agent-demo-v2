@@ -90,6 +90,9 @@ def _get_embedding_function():
 
     优先使用本地 HuggingFace 缓存路径加载模型，完全离线，
     避免 huggingface_hub 联网检查 huggingface.co 导致国内网络超时卡死。
+
+    额外覆盖模型 encode 方法默认关闭 tqdm 进度条，防止在 FastAPI/线程池等
+    非 TTY 环境下调用 flush() 触发 OSError: [Errno 22] Invalid argument。
     """
     global _embedding_function
     if _embedding_function is None:
@@ -105,7 +108,17 @@ def _get_embedding_function():
             _embedding_function = embedding_functions.SentenceTransformerEmbeddingFunction(
                 model_name="BAAI/bge-small-zh"
             )
+        # 包装 encode，默认禁用进度条（只影响本模型，不影响全局 tqdm）
+        _embedding_function._model.encode = _wrap_encode(_embedding_function._model.encode)
     return _embedding_function
+
+
+def _wrap_encode(original_encode):
+    """给 SentenceTransformer.encode 默认加上 show_progress_bar=False"""
+    def encode(*args, **kwargs):
+        kwargs.setdefault("show_progress_bar", False)
+        return original_encode(*args, **kwargs)
+    return encode
 
 
 def _find_local_model_path() -> str | None:
