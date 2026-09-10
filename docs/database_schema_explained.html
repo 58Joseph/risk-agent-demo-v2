@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>risk_agent 数据库 11 张表结构详解</title>
+<style>
+  :root { --border:#e5e7eb; --bg:#f8f9fa; --accent:#185FA5; --accent-bg:#E6F1FB; --mono:Consolas,"Courier New",monospace; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; background:#fff; color:#1f2937; line-height:1.7; padding: 32px 20px; max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 600; margin-bottom: 6px; }
+  .sub { color:#6b7280; font-size: 14px; margin-bottom: 28px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 36px 0 14px; padding-left: 10px; border-left: 4px solid var(--accent); }
+  h3 { font-size: 15px; font-weight: 600; margin: 20px 0 10px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; background:#fff; }
+  th { background: var(--accent-bg); color:#0C447C; text-align:left; font-weight:600; padding:8px 12px; border:1px solid var(--border); white-space:nowrap; }
+  td { padding:7px 12px; border:1px solid var(--border); vertical-align:top; }
+  tr:nth-child(even) td { background: var(--bg); }
+  code { font-family: var(--mono); font-size: 12px; background:#eef1f5; padding:1px 6px; border-radius:4px; }
+  .pk { color:#A32D2D; font-weight:600; }
+  .fk { color:#0F6E56; font-weight:600; }
+  .tag { display:inline-block; font-size:11px; padding:1px 8px; border-radius:10px; margin-left:6px; }
+  .tag-core { background:#E6F1FB; color:#185FA5; }
+  .tag-aux { background:#F1EFE8; color:#5F5E5A; }
+  .tag-meta { background:#FAEEDA; color:#854F0B; }
+  .callout { background:#FCEBEB; border:1px solid #F7C1C1; border-radius:8px; padding:12px 16px; margin:16px 0; font-size:13.5px; }
+  .callout.green { background:#EAF3DE; border-color:#C0DD97; }
+  .callout.blue { background:#E6F1FB; border-color:#B5D4F4; }
+  .kv { display:flex; flex-wrap:wrap; gap:6px 16px; margin:10px 0; font-size:13px; }
+  .kv span { background:#f3f4f6; border:1px solid var(--border); border-radius:6px; padding:3px 10px; }
+  .section-note { font-size:13px; color:#6b7280; margin: 8px 0 4px; }
+  svg text { font-family: var(--mono); }
+  .foot { margin-top:40px; padding-top:16px; border-top:1px solid var(--border); font-size:12px; color:#9ca3af; }
+</style>
+</head>
+<body>
+
+<h1>risk_agent 数据库 · 11 张表结构详解</h1>
+<div class="sub">数据来源：<code>data/generate_data.py</code> 建表脚本 + 实际 MySQL <code>information_schema</code> 双源核对（2026-08-21）</div>
+
+<div class="callout blue"><b>一句话总览</b>：1 张核心表（<code>users</code>）辐射 5 张用户维表（交易/风险事件/设备/IP/信贷），加商户域 2 张（<code>merchants</code> + 结算）、黑名单 1 张（同时挂用户和商户）、稽核日志 1 张，最后 1 张 <code>table_catalog</code> 是给 Agent 看的"元数据索引表"——它不是业务表，是 RAG 检索的数据源。</div>
+
+<h2>一、全表概览（业务域 × 数据量）</h2>
+<table>
+  <tr><th>#</th><th>表名</th><th>业务域</th><th>行数</th><th>一句话用途</th><th>角色</th></tr>
+  <tr><td>1</td><td><code>users</code></td><td>用户</td><td>500</td><td>用户画像（年龄/性别/信用分/风险等级）</td><td><span class="tag tag-core">核心</span></td></tr>
+  <tr><td>2</td><td><code>transactions</code></td><td>交易</td><td>2000</td><td>交易流水（含欺诈标记 is_fraud，5% 欺诈率）</td><td><span class="tag tag-core">核心</span></td></tr>
+  <tr><td>3</td><td><code>risk_events</code></td><td>风险</td><td>800</td><td>风险事件（异地登录/大额/频繁/盗用等）</td><td><span class="tag tag-core">核心</span></td></tr>
+  <tr><td>4</td><td><code>merchants</code></td><td>商户</td><td>50</td><td>商户信息（行业/风险评级）</td><td><span class="tag tag-core">核心</span></td></tr>
+  <tr><td>5</td><td><code>devices</code></td><td>设备</td><td>800</td><td>设备指纹（root/越狱检测）</td><td><span class="tag tag-aux">辅助</span></td></tr>
+  <tr><td>6</td><td><code>ip_records</code></td><td>IP</td><td>1000</td><td>登录 IP（代理/黑名单 IP 检测）</td><td><span class="tag tag-aux">辅助</span></td></tr>
+  <tr><td>7</td><td><code>blacklist</code></td><td>黑名单</td><td>100</td><td>黑名单库（用户 70% / 商户 30%）</td><td><span class="tag tag-core">核心</span></td></tr>
+  <tr><td>8</td><td><code>loan_applications</code></td><td>信贷</td><td>600</td><td>信贷申请（审批/额度统计）</td><td><span class="tag tag-aux">辅助</span></td></tr>
+  <tr><td>9</td><td><code>audit_logs</code></td><td>稽核</td><td>500</td><td>操作审计（谁在什么时间对哪张表做了什么）</td><td><span class="tag tag-aux">辅助</span></td></tr>
+  <tr><td>10</td><td><code>merchant_settlements</code></td><td>结算</td><td>400</td><td>商户结算流水（金额/手续费）</td><td><span class="tag tag-aux">辅助</span></td></tr>
+  <tr><td>11</td><td><code>table_catalog</code></td><td>元数据</td><td>10</td><td>表字典（Agent 检索选表的依据）</td><td><span class="tag tag-meta">元数据</span></td></tr>
+</table>
+<div class="section-note">总数据量约 6,950 行，全部由 Faker 随机生成，分布在近 90 天的时间窗口内（交易/事件/登录等）。</div>
+
+<h2>二、每张表的字段明细</h2>
+
+<h3>1. users — 用户画像（500 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">user_id</td><td>VARCHAR(20)</td><td>主键</td><td>用户 ID（U000001 格式）</td></tr>
+  <tr><td>age</td><td>INT</td><td></td><td>年龄 18–70</td></tr>
+  <tr><td>gender</td><td>VARCHAR(10)</td><td></td><td>男 / 女</td></tr>
+  <tr><td>credit_score</td><td>INT</td><td>索引</td><td>信用分 300–850</td></tr>
+  <tr><td>register_days</td><td>INT</td><td></td><td>注册天数 1–2000</td></tr>
+  <tr><td>risk_level</td><td>VARCHAR(10)</td><td>索引</td><td>低(60%) / 中(30%) / 高(10%)</td></tr>
+</table>
+
+<h3>2. transactions — 交易记录（2000 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">txn_id</td><td>VARCHAR(20)</td><td>主键</td><td>交易 ID（T00000001）</td></tr>
+  <tr><td class="fk">user_id</td><td>VARCHAR(20)</td><td>NOT NULL + 索引</td><td>关联 users.user_id</td></tr>
+  <tr><td class="fk">merchant_id</td><td>VARCHAR(20)</td><td>索引</td><td>关联 merchants.merchant_id</td></tr>
+  <tr><td>amount</td><td>DECIMAL(12,2)</td><td>NOT NULL</td><td>金额 10–10000 元</td></tr>
+  <tr><td>txn_time</td><td>DATETIME</td><td>NOT NULL + 索引</td><td>交易时间（近 90 天）</td></tr>
+  <tr><td>txn_type</td><td>VARCHAR(20)</td><td></td><td>消费 / 转账 / 取现</td></tr>
+  <tr><td>is_fraud</td><td>TINYINT</td><td>索引，默认 0</td><td>是否欺诈：1 是 / 0 否（5% 欺诈率）</td></tr>
+</table>
+
+<h3>3. risk_events — 风险事件（800 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">event_id</td><td>VARCHAR(20)</td><td>主键</td><td>事件 ID（E000001）</td></tr>
+  <tr><td class="fk">user_id</td><td>VARCHAR(20)</td><td>NOT NULL + 索引</td><td>关联 users.user_id</td></tr>
+  <tr><td>event_type</td><td>VARCHAR(30)</td><td>索引</td><td>异地登录 / 大额交易 / 频繁交易 / 异常行为 / 账户盗用</td></tr>
+  <tr><td>risk_score</td><td>DECIMAL(5,1)</td><td></td><td>风险评分 0–100</td></tr>
+  <tr><td>event_time</td><td>DATETIME</td><td>索引</td><td>事件时间（近 60 天）</td></tr>
+  <tr><td>status</td><td>VARCHAR(20)</td><td></td><td>待处理 / 已处理 / 已忽略</td></tr>
+</table>
+
+<h3>4. merchants — 商户信息（50 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">merchant_id</td><td>VARCHAR(20)</td><td>主键</td><td>商户 ID（M0001）</td></tr>
+  <tr><td>merchant_name</td><td>VARCHAR(100)</td><td></td><td>商户名（美团/京东/淘宝… + 编号）</td></tr>
+  <tr><td>industry</td><td>VARCHAR(50)</td><td>索引</td><td>餐饮/零售/电商/出行/娱乐/教育/医疗/金融</td></tr>
+  <tr><td>risk_rating</td><td>VARCHAR(10)</td><td>索引</td><td>低风险(70%) / 中风险(20%) / 高风险(10%)</td></tr>
+  <tr><td>register_date</td><td>DATE</td><td></td><td>注册日期（30–1000 天前）</td></tr>
+</table>
+
+<h3>5. devices — 设备指纹（800 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">device_id</td><td>VARCHAR(30)</td><td>主键</td><td>设备 ID（D000001）</td></tr>
+  <tr><td class="fk">user_id</td><td>VARCHAR(20)</td><td>NOT NULL + 索引</td><td>关联 users.user_id</td></tr>
+  <tr><td>device_type</td><td>VARCHAR(20)</td><td></td><td>iOS / Android / Web / PC</td></tr>
+  <tr><td>os_version</td><td>VARCHAR(30)</td><td></td><td>如 v15.3</td></tr>
+  <tr><td>is_rooted</td><td>TINYINT</td><td>索引，默认 0</td><td>是否 root/越狱（8%）</td></tr>
+  <tr><td>last_active</td><td>DATETIME</td><td></td><td>最后活跃时间（近 30 天）</td></tr>
+</table>
+
+<h3>6. ip_records — IP 记录（1000 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">ip_id</td><td>VARCHAR(20)</td><td>主键</td><td>IP 记录 ID（IP000001）</td></tr>
+  <tr><td class="fk">user_id</td><td>VARCHAR(20)</td><td>NOT NULL + 索引</td><td>关联 users.user_id</td></tr>
+  <tr><td>ip_address</td><td>VARCHAR(45)</td><td>索引</td><td>IPv4 地址</td></tr>
+  <tr><td>region</td><td>VARCHAR(50)</td><td></td><td>北京/上海/广州/…/境外</td></tr>
+  <tr><td>is_proxy</td><td>TINYINT</td><td>索引，默认 0</td><td>是否代理 IP（5%）</td></tr>
+  <tr><td>is_blacklisted</td><td>TINYINT</td><td>默认 0</td><td>是否黑名单 IP（3%）</td></tr>
+  <tr><td>login_time</td><td>DATETIME</td><td></td><td>登录时间（近 60 天）</td></tr>
+</table>
+
+<h3>7. blacklist — 黑名单库（100 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">blacklist_id</td><td>VARCHAR(20)</td><td>主键</td><td>黑名单 ID（B00001）</td></tr>
+  <tr><td class="fk">entity_id</td><td>VARCHAR(20)</td><td>NOT NULL + 索引</td><td>被拉黑实体 ID（用户 70% / 商户 30%）</td></tr>
+  <tr><td>entity_type</td><td>VARCHAR(20)</td><td>索引</td><td>user 或 merchant —— <b>多态外键</b>，靠此字段决定指向哪张表</td></tr>
+  <tr><td>reason</td><td>VARCHAR(200)</td><td></td><td>欺诈交易/虚假身份/套现/洗钱嫌疑/恶意退款/设备异常</td></tr>
+  <tr><td>blocked_at</td><td>DATETIME</td><td></td><td>拉黑时间（近 365 天）</td></tr>
+</table>
+
+<h3>8. loan_applications — 信贷申请（600 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">loan_id</td><td>VARCHAR(20)</td><td>主键</td><td>申请 ID（L000001）</td></tr>
+  <tr><td class="fk">user_id</td><td>VARCHAR(20)</td><td>NOT NULL + 索引</td><td>关联 users.user_id</td></tr>
+  <tr><td>amount</td><td>DECIMAL(12,2)</td><td></td><td>申请金额 5000–50 万</td></tr>
+  <tr><td>term_months</td><td>INT</td><td></td><td>期限 3/6/12/24/36 个月</td></tr>
+  <tr><td>status</td><td>VARCHAR(20)</td><td>索引</td><td>审核中/已通过/已拒绝/已放款/已还款</td></tr>
+  <tr><td>apply_time</td><td>DATETIME</td><td>索引</td><td>申请时间（近 180 天）</td></tr>
+  <tr><td>approved_amount</td><td>DECIMAL(12,2)</td><td></td><td>批准金额（仅放款/还款有值，否则 0）</td></tr>
+</table>
+
+<h3>9. audit_logs — 稽核日志（500 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">log_id</td><td>VARCHAR(20)</td><td>主键</td><td>日志 ID（AL000001）</td></tr>
+  <tr><td>operator</td><td>VARCHAR(50)</td><td>索引</td><td>操作人：admin / risk_officer / audit_user / system / supervisor</td></tr>
+  <tr><td>operation_type</td><td>VARCHAR(30)</td><td>索引</td><td>查询/修改/审批/导出/删除/冻结</td></tr>
+  <tr><td>target_table</td><td>VARCHAR(50)</td><td></td><td>被操作的表名</td></tr>
+  <tr><td>target_id</td><td>VARCHAR(20)</td><td></td><td>被操作记录 ID（REFxxxxxx，对应 target_table 主键）</td></tr>
+  <tr><td>operation_time</td><td>DATETIME</td><td>索引</td><td>操作时间（近 83 天）</td></tr>
+  <tr><td>result</td><td>VARCHAR(20)</td><td></td><td>成功(75%) / 失败(25%)</td></tr>
+</table>
+
+<h3>10. merchant_settlements — 商户结算（400 行）</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">settlement_id</td><td>VARCHAR(20)</td><td>主键</td><td>结算 ID（S000001）</td></tr>
+  <tr><td class="fk">merchant_id</td><td>VARCHAR(20)</td><td>NOT NULL + 索引</td><td>关联 merchants.merchant_id</td></tr>
+  <tr><td>settlement_amount</td><td>DECIMAL(12,2)</td><td></td><td>结算金额 1000–10 万</td></tr>
+  <tr><td>fee_amount</td><td>DECIMAL(12,2)</td><td></td><td>手续费 = 金额 × 0.3%–1%</td></tr>
+  <tr><td>settlement_date</td><td>DATE</td><td>索引</td><td>结算日期（近 90 天）</td></tr>
+  <tr><td>status</td><td>VARCHAR(20)</td><td>索引</td><td>已结算(85%) / 处理中(10%) / 失败(5%)</td></tr>
+</table>
+
+<h3>11. table_catalog — 元数据字典（10 行）★ Agent 的"地图"</h3>
+<table>
+  <tr><th>字段</th><th>类型</th><th>约束</th><th>含义</th></tr>
+  <tr><td class="pk">table_name</td><td>VARCHAR(50)</td><td>主键</td><td>业务表名（10 张，不含自己）</td></tr>
+  <tr><td>business_domain</td><td>VARCHAR(20)</td><td></td><td>业务域：用户/交易/风险/商户/设备/IP/黑名单/信贷/稽核/结算</td></tr>
+  <tr><td>columns_desc</td><td>TEXT</td><td></td><td>字段说明（带中文注释，给 LLM 看）</td></tr>
+  <tr><td>usage_example</td><td>VARCHAR(200)</td><td></td><td>典型用途示例</td></tr>
+  <tr><td>keywords</td><td>VARCHAR(200)</td><td></td><td>检索关键词（BM25 命中的主要依据）</td></tr>
+  <tr><td>join_keys</td><td>TEXT</td><td></td><td><b>表间关联关系</b>（LLM 生成 JOIN 的依据）</td></tr>
+</table>
+<div class="callout green"><b>为什么 table_catalog 是 Agent 的"地图"？</b>你的 Agent 不直接"知道"这 11 张表，而是先读这张表：`table_index.py` 把它的 10 行记录向量化 + BM25 索引，用户问"欺诈交易"时检索命中 <code>transactions</code>（keywords 含"欺诈"），问"高风险用户"命中 <code>users</code>（keywords 含"风险"）。<code>join_keys</code> 字段告诉 LLM 表之间怎么 JOIN——比如 transactions 和 users 通过 <code>user_id</code> 关联，这就是 SQL 生成时能写出 JOIN 的原因。</div>
+
+<h2>三、表间关联关系（join_keys 解析）</h2>
+<table>
+  <tr><th>关系</th><th>关联字段</th><th>方向</th><th>典型场景</th></tr>
+  <tr><td>users ← transactions</td><td>user_id</td><td>1 用户 → N 交易</td><td>某用户的交易流水 / 欺诈分析</td></tr>
+  <tr><td>users ← risk_events</td><td>user_id</td><td>1 → N</td><td>用户风险事件历史</td></tr>
+  <tr><td>users ← devices</td><td>user_id</td><td>1 → N</td><td>设备指纹 / 多账号关联检测</td></tr>
+  <tr><td>users ← ip_records</td><td>user_id</td><td>1 → N</td><td>异地登录 / 代理检测</td></tr>
+  <tr><td>users ← loan_applications</td><td>user_id</td><td>1 → N</td><td>信贷申请 / 放款额度分析</td></tr>
+  <tr><td>users ← blacklist</td><td>entity_id (entity_type='user')</td><td>1 → N</td><td>黑名单用户查询</td></tr>
+  <tr><td>merchants ← transactions</td><td>merchant_id</td><td>1 → N</td><td>商户交易统计 / 行业分析</td></tr>
+  <tr><td>merchants ← merchant_settlements</td><td>merchant_id</td><td>1 → N</td><td>结算流水 / 手续费分析</td></tr>
+  <tr><td>merchants ← blacklist</td><td>entity_id (entity_type='merchant')</td><td>1 → N</td><td>黑名单商户查询</td></tr>
+  <tr><td>audit_logs</td><td>target_id → target_table 主键</td><td>多态</td><td>操作追溯（无法预知指向哪张表）</td></tr>
+</table>
+
+<h2>四、设计要点（面试可讲）</h2>
+<div class="kv">
+  <span>主键统一 VARCHAR 前缀格式（U/T/E/M/D/IP/B/L/AL/S）</span>
+  <span>外键列都有索引（JOIN 性能）</span>
+  <span>blacklist 用 entity_type 实现多态外键</span>
+  <span>时间字段覆盖近 90 天（支持"上月"类查询）</span>
+  <span>table_catalog 存中文列注释（喂给 LLM）</span>
+  <span>表名/字段全英文，值多为中文</span>
+</div>
+<ul style="font-size:13.5px; margin:10px 0 0 20px;">
+  <li><b>为什么主键不用自增 INT？</b>——业务 ID 可读（面试题：分布式场景自增 ID 会撞，业务 ID 更利于联调与追溯）</li>
+  <li><b>为什么所有关联列建索引？</b>——LLM 生成的 SQL 经常 JOIN，无索引在 2000 行内看不出差别，但这是"生产习惯"的体现</li>
+  <li><b>为什么不用真实外键约束？</b>——建表脚本里只有 INDEX 没有 FOREIGN KEY，因为 Faker 生成数据时随机关联，FK 约束会挡住脏数据；Agent 场景更看重查询性能与灵活性</li>
+  <li><b>blacklist.entity_type 多态外键</b>——一个表同时挂用户和商户，靠类型字段区分，比拆两张表更紧凑（代价：无法加真外键约束）</li>
+</ul>
+
+<h2>五、和 Agent 检索流程的对应</h2>
+<table>
+  <tr><th>Agent 环节</th><th>用到的表</th><th>说明</th></tr>
+  <tr><td>表选择（select_tables）</td><td><b>table_catalog</b></td><td>只检索这张元数据表，三路召回（规则+BM25+向量）</td></tr>
+  <tr><td>SQL 生成（generate_sql）</td><td>table_catalog.join_keys</td><td>LLM 依据 join_keys 决定怎么 JOIN</td></tr>
+  <tr><td>SQL 执行（execute_query）</td><td>10 张业务表</td><td>白名单校验后执行 SELECT</td></tr>
+  <tr><td>分析/报告</td><td>查询结果</td><td>不直接读库</td></tr>
+</table>
+
+<div class="foot">生成时间：2026-08-21 · 数据核对自 data/generate_data.py 与 MySQL information_schema 双源一致</div>
+
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pydantic · tenacity · SSE 是什么（白话 + 对照项目代码）</title>
+<style>
+  :root{--bg:#ffffff;--surface:#f7f8fa;--border:#e3e6ea;--code-bg:#1e2430;--text:#1f2329;--muted:#646a73;--blue:#185fa5;--blue-bg:#e6f1fb;--amber:#854f0b;--amber-bg:#faf0da;--green:#3b6d11;--green-bg:#eaf3de;--red:#a32d2d;--red-bg:#fcebeb;--purple:#534ab7;--purple-bg:#eeedfe;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:32px 20px 60px;}
+  .wrap{max-width:900px;margin:0 auto;}
+  h1{font-size:26px;font-weight:700;margin-bottom:6px;}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:24px;}
+  h2{font-size:20px;font-weight:700;margin:36px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--blue-bg);}
+  h3{font-size:16px;font-weight:700;margin:20px 0 8px;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0 10px 24px;}
+  li{margin:6px 0;}
+  code{background:#f0f1f4;border-radius:4px;padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:13px;color:#b0281a;}
+  pre{background:var(--code-bg);color:#e6e9ef;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.7;margin:12px 0;font-family:Consolas,"Courier New",monospace;}
+  pre code{background:none;color:inherit;padding:0;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;vertical-align:top;}
+  th{background:var(--surface);font-weight:700;}
+  tr:nth-child(even) td{background:#fbfcfd;}
+  .callout{border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14px;}
+  .callout.blue{background:var(--blue-bg);border-left:4px solid var(--blue);}
+  .callout.amber{background:var(--amber-bg);border-left:4px solid #ba7517;}
+  .callout.green{background:var(--green-bg);border-left:4px solid var(--green);}
+  .callout.red{background:var(--red-bg);border-left:4px solid var(--red);}
+  .callout.purple{background:var(--purple-bg);border-left:4px solid var(--purple);}
+  .callout b{display:block;margin-bottom:4px;}
+  .footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Pydantic · tenacity · SSE 是什么</h1>
+<div class="sub">白话 + 对照 risk-agent-demo-v2 真实代码 · 这三个组成了项目的"工程化铁三角"</div>
+
+<table>
+<tr><th>技术</th><th>一句话</th><th>比喻</th><th>项目位置</th></tr>
+<tr><td><b>Pydantic</b></td><td>Python 数据校验与序列化库</td><td>机场安检机</td><td>config.py、api.py</td></tr>
+<tr><td><b>tenacity</b></td><td>Python 重试库（装饰器一行搞定重试）</td><td>自动追单重拨号</td><td>nodes.py 的 safe_llm_call</td></tr>
+<tr><td><b>SSE</b></td><td>HTTP 协议上的服务端单向推送</td><td>单向广播水管</td><td>api.py 的 /api/agent/stream</td></tr>
+</table>
+
+<div class="callout blue">
+<b>为什么叫铁三角</b>：一个生产级 Agent 要过三关——<b>输入的数据得可信</b>（Pydantic）、<b>外部调用得扛得住抖动</b>（tenacity）、<b>长耗时过程用户得看得见进度</b>（SSE）。你的项目三个全用上了，而且都用在刀刃上。
+</div>
+
+<h2>一、Pydantic —— 数据安检机</h2>
+
+<h3>1. 是什么</h3>
+<p>Python 的<b>数据校验 + 类型转换 + 序列化</b>库。你写一个类，声明"这个字段是什么类型、可不可以为空"，Pydantic 会在数据进来时<b>自动检查、自动转换、不合法就报错</b>。pydantic-settings 是它的兄弟包，专门负责"从环境变量/.env 读配置并校验"。</p>
+
+<h3>2. 大白话比喻</h3>
+<p>机场安检机：你（数据）走到传送带上，安检机按"申报单"（类型声明）检查——证件是不是护照（str）、年龄数字是否合法（int 范围）、行李有没有违禁品（必填/枚举）。<b>通过 → 盖章放行变成干净的对象；不通过 → 拦下报警（ValidationError）</b>。绝不让脏数据混进业务逻辑。</p>
+
+<h3>3. 你项目里的真实代码</h3>
+<p><b>位置 1：config.py —— 用 pydantic-settings 读环境变量</b></p>
+<pre><code>from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+
+    deepseek_api_key: str = ""        # 类型 str，.env 里没有就用 ""
+    mysql_port: int = 3306            # 类型 int！如果 .env 里写成 "abc" 会直接启动失败
+    max_iterations: int = 20
+    cache_threshold: float = 0.92     # float，.env 写错类型同样报错
+    checkpoint_enabled: bool = True   # bool，自动识别 "true"/"1"/"yes"
+
+settings = Settings()   # 启动即校验，配置错了立刻炸，而不是运行到一半才炸</code></pre>
+<div class="callout amber">
+<b>价值</b>：环境变量本质是"字符串"，没有 Pydantic 你就得自己手写一堆 <code>int(os.getenv("PORT", 8000))</code> + try/except。Pydantic 让你<b>声明类型就完事</b>，还会在配置错误时给出清晰报错（"mysql_port 不能是 'abc'"）。你的项目能从 Docker 容器/本地/测试三套环境无缝切换，靠的就是它。
+</div>
+<p><b>位置 2：api.py —— 校验 HTTP 请求体 + 定义响应结构</b></p>
+<pre><code>from pydantic import BaseModel, Field
+from typing import Optional, List, Dict
+
+class QueryRequest(BaseModel):
+    question: str                                    # 必填：请求里没有 question 直接 422
+    session_id: Optional[str] = Field(
+        default=None, description="同一会话传相同ID可连续多轮追问")
+
+class QueryResponse(BaseModel):
+    session_id: str = ""
+    report: str = ""
+    selected_tables: list = []
+    ...</code></pre>
+<p>效果：<code>/api/agent/query</code> 收到 <code>{"question": 123}</code>（数字而不是字符串）会自动被拒（422），Swagger 文档自动生成——<b>接口契约 = 类定义</b>，前后端不用对文档。</p>
+
+<h3>4. 核心要点</h3>
+<ul>
+<li><b>声明式校验</b>：写类型注解，校验逻辑自动生成</li>
+<li><b>自动类型转换</b>：<code>"8000"</code> → <code>8000</code>，<code>"true"</code> → <code>True</code></li>
+<li><b>错误即时报</b>：启动/请求时校验，不把脏数据带进业务</li>
+<li><b>FastAPI 深度集成</b>：请求/响应模型直接用 Pydantic，自动生成 OpenAPI 文档</li>
+</ul>
+
+<h2>二、tenacity —— 自动追单重拨号</h2>
+
+<h3>1. 是什么</h3>
+<p>Python 的<b>重试库</b>。一句话概括：给任意函数加一个 <code>@retry</code> 装饰器，它失败后<b>自动按你定的策略重试</b>——重试几次、等多久、什么错误才重试、重试前打印什么，全用参数声明。</p>
+
+<h3>2. 大白话比喻</h3>
+<p>你给外卖员打电话（调用 LLM API）：占线/没接（超时/报错）→ 自动挂掉等 2 秒再拨 → 最多拨 3 次 → 3 次都不通才放弃。<b>关键是"自动"</b>——不用你在每个调用点手写 while + sleep + try。</p>
+
+<h3>3. 你项目里的真实代码（nodes.py）</h3>
+<pre><code>from tenacity import (retry, stop_after_attempt, wait_exponential,
+                      retry_if_exception_type)
+
+@retry(
+    stop=stop_after_attempt(3),                    # 最多尝试 3 次（含第一次）
+    wait=wait_exponential(multiplier=1, min=2, max=10),  # 等待 2s → 4s → 8s（指数退避）
+    retry=retry_if_exception_type((TimeoutError, ConnectionError, Exception)),  # 哪些错才重试
+    before_sleep=lambda rs: logger.warning(         # 每次重试前打日志
+        f"LLM调用失败，第{rs.attempt_number}次重试..."),
+)
+def safe_llm_call(llm, prompt, node_name="llm"):
+    t0 = time.time()
+    response = llm.invoke(prompt)                  # 真正的调用只有这一行
+    trace_llm_call(node_name, prompt, response, (time.time() - t0) * 1000)
+    return response</code></pre>
+<div class="callout amber">
+<b>三个参数逐词翻译</b>：
+<ul>
+<li><code>stop=stop_after_attempt(3)</code>：什么时候停 → 试满 3 次就停（防无限重试）</li>
+<li><code>wait=wait_exponential(...)</code>：两次之间等多久 → 2s、4s、8s 递增（指数退避，不给服务器压力，也等网络恢复）</li>
+<li><code>retry=retry_if_exception_type(...)</code>：什么错才重试 → 只有网络类异常才重试，业务逻辑错误（比如 prompt 写错）不重试</li>
+</ul>
+</div>
+
+<h3>4. 为什么对 LLM 应用特别重要</h3>
+<p>LLM API（DeepSeek/OpenAI）是<b>外部服务 + 网络调用</b>：限流、超时、连接重置是常态。没有重试，一次网络抖动就让整个 Agent 流程崩掉；有了它，<b>抖自动恢复</b>。这是"生产级"和"demo"的分水岭之一。面试可以讲：<b>我把 tenacity 的指数退避重试用在 LLM 调用上，网络抖动自动恢复，日志里能看到每次重试</b>。</p>
+
+<h2>三、SSE —— 单向广播水管</h2>
+
+<h3>1. 是什么</h3>
+<p><b>SSE（Server-Sent Events，服务端推送事件）</b>：基于 HTTP 的<b>单向实时通信</b>协议。浏览器/客户端发起一个普通 HTTP 请求，服务器<b>不关连接</b>，后续可以持续往这条连接"吐"数据（每次以 <code>data: 内容\n\n</code> 为一条消息），客户端逐条接收。<b>方向只有一个：服务器 → 客户端</b>。</p>
+
+<h3>2. 大白话比喻</h3>
+<p>一根单向水管（电台广播）：你打开水龙头（发请求），水（事件）持续流出来，你想听就听。跟打电话（WebSocket，双向对讲）不同——<b>SSE 不能回传</b>，但胜在简单：它就是普通 HTTP，浏览器原生支持（EventSource），不用额外协议。</p>
+
+<h3>3. 你项目里的真实代码（api.py）</h3>
+<pre><code>@app.get("/api/agent/stream")
+async def stream_query(question: str, session_id: Optional[str] = None):
+    async def event_generator():
+        for ev in await loop.run_in_executor(          # 同步生成器放线程池跑
+            None, lambda: list(stream_agent(question, session_id or None))):
+            yield f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"   # SSE 格式！
+        yield "event: done\ndata: {}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",      # 告诉客户端这是 SSE 流
+        headers={
+            "Cache-Control": "no-cache",     # 禁止缓存，保证实时
+            "X-Accel-Buffering": "no",       # 禁用 Nginx 缓冲，避免攒一批才发
+        })</code></pre>
+<p>配合 <code>agent/graph.py</code> 的 <code>stream_agent()</code>：LangGraph 的 <code>graph.stream(stream_mode="updates")</code> 每完成一个节点就产出一条事件（"表选择完成"“SQL 生成完成”…），FastAPI 把它转成 SSE 格式推给前端，前端逐条刷新——<b>用户能看到 Agent 正在做什么，而不是干等</b>。</p>
+
+<h3>4. SSE vs WebSocket（面试常问）</h3>
+<table>
+<tr><th>维度</th><th>SSE</th><th>WebSocket</th></tr>
+<tr><td>方向</td><td>单向（server→client）</td><td>双向（可对讲）</td></tr>
+<tr><td>协议</td><td>普通 HTTP（简单，浏览器 EventSource 原生支持）</td><td>独立协议，需握手升级</td></tr>
+<tr><td>自动重连</td><td>✅ 浏览器内置</td><td>❌ 要自己实现</td></tr>
+<tr><td>适合场景</td><td>进度推送、通知、LLM 流式输出</td><td>聊天、游戏、实时协作</td></tr>
+<tr><td>本项目用法</td><td>节点级进度推送（够用）</td><td>未用（P11 已记录：token 级流式需 AsyncSqliteSaver，权衡后没上）</td></tr>
+</table>
+
+<h3>5. 一个容易混淆的点</h3>
+<p>本项目 SSE 推的是<b>节点级事件</b>（"正在做什么"），不是 token 级（逐字打字机）。<code>docs/PROBLEMS_AND_FIXES.md P11</code> 记录了为什么：SqliteSaver 不支持 async，token 级流式要换 AsyncSqliteSaver 且会引入 sync/async 双 checkpointer 复杂度——<b>需求是"过程可视化"就选节点级，选型要看需求边界</b>。</p>
+
+<h2>四、三者的关系（一张图收尾）</h2>
+<div class="callout purple">
+<b>一次用户请求的完整旅程</b>：<br>
+① 请求到达 → <b>Pydantic</b> 安检（question 是否合法）<br>
+② Agent 跑起来 → 每步调 LLM 用 <b>tenacity</b> 兜底（网络抖动自动重试）<br>
+③ 每完成一个节点 → <b>SSE</b> 把进度推给前端（用户实时看到"正在做什么"）<br>
+④ 最终报告通过 SSE 的 <code>__final__</code> 事件送达 → 页面展示完整答案<br><br>
+<b>一句话记忆：Pydantic 管"进来的是好数据"，tenacity 管"调用的过程不崩"，SSE 管"结果一路看得见"。</b>
+</div>
+
+<div class="footer">
+白话讲解 · 2026-08-13 · 代码逐行取自 config.py / nodes.py / api.py / graph.py · 学习参考
+</div>
+</div>
+</body>
+</html>

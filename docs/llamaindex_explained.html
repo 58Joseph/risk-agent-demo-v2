@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LlamaIndex 是什么（白话 + 对照你的项目）</title>
+<style>
+  :root{--bg:#ffffff;--surface:#f7f8fa;--border:#e3e6ea;--code-bg:#1e2430;--text:#1f2329;--muted:#646a73;--blue:#185fa5;--blue-bg:#e6f1fb;--amber:#854f0b;--amber-bg:#faf0da;--green:#3b6d11;--green-bg:#eaf3de;--red:#a32d2d;--red-bg:#fcebeb;--purple:#534ab7;--purple-bg:#eeedfe;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:32px 20px 60px;}
+  .wrap{max-width:900px;margin:0 auto;}
+  h1{font-size:26px;font-weight:700;margin-bottom:6px;}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:24px;}
+  h2{font-size:20px;font-weight:700;margin:36px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--blue-bg);}
+  h3{font-size:16px;font-weight:700;margin:20px 0 8px;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0 10px 24px;}
+  li{margin:6px 0;}
+  code{background:#f0f1f4;border-radius:4px;padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:13px;color:#b0281a;}
+  pre{background:var(--code-bg);color:#e6e9ef;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.7;margin:12px 0;font-family:Consolas,"Courier New",monospace;}
+  pre code{background:none;color:inherit;padding:0;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;vertical-align:top;}
+  th{background:var(--surface);font-weight:700;}
+  tr:nth-child(even) td{background:#fbfcfd;}
+  .callout{border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14px;}
+  .callout.blue{background:var(--blue-bg);border-left:4px solid var(--blue);}
+  .callout.amber{background:var(--amber-bg);border-left:4px solid #ba7517;}
+  .callout.green{background:var(--green-bg);border-left:4px solid var(--green);}
+  .callout.red{background:var(--red-bg);border-left:4px solid var(--red);}
+  .callout.purple{background:var(--purple-bg);border-left:4px solid var(--purple);}
+  .callout b{display:block;margin-bottom:4px;}
+  .diagram{background:#fbfcfe;border:1px solid var(--border);border-radius:12px;padding:10px;margin:16px 0;overflow-x:auto;}
+  .diagram svg{display:block;min-width:760px;}
+  .footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>LlamaIndex 是什么</h1>
+<div class="sub">白话讲解 · 并对照 risk-agent-demo-v2 里你手写的 RAG（ChromaDB + bge）</div>
+
+<div class="callout blue">
+<b>一句话定义</b>
+LlamaIndex（曾用名 GPT Index）是一个开源的 <b>RAG 数据框架（data framework）</b>：它把「把数据喂给大模型」这件事——加载、切分、建索引、检索、拼上下文、回答——做成了一套<b>标准化、组件化、可插拔</b>的流程。你只需要写几行声明式代码，就能让 LLM 基于你自己的数据回答问题。
+</div>
+
+<div class="callout green">
+<b>图书馆管理员比喻</b>
+想象 LLM 是一个只会"背诵教材"的天才，但它从没读过你公司的资料。LlamaIndex 就是那个<b>图书馆管理员</b>：
+收书（<b>加载器</b>）→ 把书拆成带编号的段落（<b>Nodes</b>）→ 给每段建索引卡（<b>Index</b>）→ 你提问时按索引卡找到最相关的几段（<b>Retriever</b>）→ 把段落夹在问题里递给 LLM，让它照着回答（<b>QueryEngine</b>）。
+你项目里这套流程全有，只是——是你自己一行行手写的。
+</div>
+
+<h2>1. 核心数据流（5 个环节，写一次查无数次）</h2>
+<div class="diagram">
+<svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<text x="30" y="26" font-size="15" font-weight="700" fill="#185fa5">LlamaIndex 核心数据流：左半建索引（一次），右半查询（每次）</text>
+
+<rect x="30" y="50" width="150" height="80" rx="12" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="105" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#0c447c">Documents</text>
+<text x="105" y="96" text-anchor="middle" font-size="12" fill="#185fa5">PDF/DB/网页/API</text>
+<text x="105" y="114" text-anchor="middle" font-size="11" fill="#5f5e5a">加载器 Loaders</text>
+
+<rect x="215" y="50" width="150" height="80" rx="12" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="290" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#0c447c">Nodes</text>
+<text x="290" y="96" text-anchor="middle" font-size="12" fill="#185fa5">切块 + 元数据</text>
+<text x="290" y="114" text-anchor="middle" font-size="11" fill="#5f5e5a">Parser + Splitter</text>
+
+<rect x="400" y="50" width="150" height="80" rx="12" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="475" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#0c447c">Index</text>
+<text x="475" y="96" text-anchor="middle" font-size="12" fill="#185fa5">向量/倒排/知识图谱</text>
+<text x="475" y="114" text-anchor="middle" font-size="11" fill="#5f5e5a">VectorStoreIndex 等</text>
+
+<rect x="585" y="50" width="150" height="80" rx="12" fill="#faf0da" stroke="#ba7517" stroke-width="0.5"/>
+<text x="660" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#854f0b">Retriever</text>
+<text x="660" y="96" text-anchor="middle" font-size="12" fill="#ba7517">按 query 找 Top-K</text>
+<text x="660" y="114" text-anchor="middle" font-size="11" fill="#854f0b">向量检索/BM25/混合</text>
+
+<rect x="770" y="50" width="130" height="80" rx="12" fill="#faf0da" stroke="#ba7517" stroke-width="0.5"/>
+<text x="835" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#854f0b">QueryEngine</text>
+<text x="835" y="96" text-anchor="middle" font-size="12" fill="#ba7517">拼接上下文→LLM</text>
+<text x="835" y="114" text-anchor="middle" font-size="11" fill="#854f0b">返回带来源的答案</text>
+
+<line x1="184" y1="90" x2="211" y2="90" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="369" y1="90" x2="396" y2="90" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="554" y1="90" x2="581" y2="90" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="739" y1="90" x2="766" y2="90" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar)"/>
+
+<text x="30" y="160" font-size="12" font-weight="700" fill="#0c447c">一次查询的完整动作</text>
+<text x="30" y="182" font-size="12" fill="#5f5e5a">query 向量化 → Retriever 在 Index 里找相似 Nodes → QueryEngine 把「问题 + Top-K 文本」打包 → LLM 生成带引用来源的答案</text>
+<text x="30" y="204" font-size="12" fill="#5f5e5a">全程你只需要调一句：query_engine.query("你的问题")</text>
+
+<rect x="30" y="226" width="870" height="48" rx="10" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+<text x="50" y="246" font-size="12" font-weight="700" fill="#444441">和你项目对照：</text>
+<text x="160" y="246" font-size="12" fill="#5f5e5a">Documents ≈ table_catalog 元数据</text>
+<text x="390" y="246" font-size="12" fill="#5f5e5a">Index ≈ chroma_db 集合</text>
+<text x="560" y="246" font-size="12" fill="#5f5e5a">Retriever ≈ rag_search_tables()</text>
+<text x="740" y="246" font-size="12" fill="#5f5e5a">QueryEngine ≈ 你自拼的 SQL_GEN_PROMPT</text>
+</svg>
+</div>
+
+<h2>2. 大白话：LlamaIndex vs 你项目里手写的 RAG</h2>
+<p>你在 <code>agent/table_index.py</code> 里已经手写了一套完整的 RAG（表结构检索）——把 LlamaIndex 和它对照着看，一下就能懂：</p>
+
+<table>
+<tr><th>环节</th><th>你手写的（table_index.py）</th><th>LlamaIndex 的做法</th></tr>
+<tr><td>准备资料</td><td><code>get_all_table_schemas()</code> 读 MySQL 的 table_catalog</td><td><code>SimpleDirectoryReader / DatabaseReader</code> 一个加载器搞定各种数据源</td></tr>
+<tr><td>切分/组织</td><td>手动拼一行文档：表名+业务域+字段+用途+关键词</td><td><code>TextSplitter</code> 自动切块，每个 Node 自带元数据（来源、位置）</td></tr>
+<tr><td>建索引</td><td><code>init_chroma()</code>：collection.add(documents, metadatas, ids)</td><td><code>VectorStoreIndex.from_documents(docs)</code> 一行</td></tr>
+<tr><td>检索</td><td><code>rag_search_tables()</code>：collection.query(query_texts)</td><td><code>index.as_retriever(similarity_top_k=3)</code>，还内置 BM25/混合检索</td></tr>
+<tr><td>拼上下文回答</td><td>手写 <code>SQL_GEN_PROMPT.format(query, schemas, join_keys)</code></td><td><code>query_engine.query(q)</code> 自动拼接并返回「答案+引用来源」</td></tr>
+</table>
+
+<div class="callout amber">
+<b>那为什么你项目没直接用 LlamaIndex？</b>
+因为你只需要检索「10 张表的元数据」，场景很小很固定，手写 50 行比引入一个框架更轻、更好控制（还能自定义 BM25 + RRF 融合，Eval 里逐项调优）。<b>LlamaIndex 的强项是数据源多、格式杂、量大</b>（几百份 PDF、多库多表、网页爬取）——那种场景手写维护成本爆炸，框架的价值才凸显。选型标准：<b>复杂度够低就别上框架</b>。
+</div>
+
+<h2>3. 它和 LangChain / LangGraph 是什么关系（你正在学的坐标系）</h2>
+<table>
+<tr><th>框架</th><th>专注解决</th><th>大白话</th></tr>
+<tr><td><b>LangChain</b></td><td>LLM 应用的通用"积木 + 胶水"（调用、链、工具、记忆）</td><td>工具箱：各种零件都有，怎么拼你随意</td></tr>
+<tr><td><b>LangGraph</b></td><td>Agent 的<b>流程编排/状态机</b>（节点、边、循环、持久化）</td><td>导演：管"这出戏按什么剧本演"（你的 graph.py 就是剧本）</td></tr>
+<tr><td><b>LlamaIndex</b></td><td><b>数据 → 知识</b>：RAG 全流程开箱即用</td><td>图书馆管理员：管"知识从哪来、怎么查到"</td></tr>
+</table>
+<p>三者<b>不冲突，可混用</b>：LangGraph 画流程，节点里调 LlamaIndex 的 QueryEngine 做检索增强，用 LangChain 的模型封装做 LLM 调用。业界常见组合：<code>LangGraph（编排）+ LlamaIndex（RAG 数据层）+ 任意 LLM SDK</code>。</p>
+
+<h2>4. 最小代码示例（感受一下"声明式"）</h2>
+<pre><code>pip install llama-index llama-index-vector-stores-chroma
+
+from llama_index.core import VectorStoreIndex, SimpleDirectoryReader
+from llama_index.vector_stores.chroma import ChromaVectorStore
+import chromadb
+
+# ── 建索引（只做一次）──
+documents = SimpleDirectoryReader("data").load_data()   # 读目录下所有文档
+index = VectorStoreIndex.from_documents(documents)       # 自动切块+向量化+建索引
+
+# ── 也可以挂到你现有的 ChromaDB（复用 chroma_db 目录）──
+client = chromadb.PersistentClient(path="chroma_db")
+index = VectorStoreIndex.from_vector_store(
+    ChromaVectorStore(client.get_or_create_collection("table_schemas"))
+)
+
+# ── 查询（每次做）──
+query_engine = index.as_query_engine(similarity_top_k=3)  # 检索 top3 + 拼上下文
+resp = query_engine.query("上月欺诈交易有多少笔？")
+print(resp.response)          # 答案
+print(resp.source_nodes)      # 引用了哪几段（可追溯）
+</code></pre>
+<p>对照你手写的 <code>init_chroma()</code> + <code>rag_search_tables()</code>——LlamaIndex 把这两段压缩成了两三行，且默认带上"引用来源"。</p>
+
+<h2>5. LlamaIndex 生态里值得知道的几件套</h2>
+<ul>
+<li><b>LlamaHub</b>：官方加载器/工具市场，几百种数据源（PDF、Notion、数据库、Slack、API…）即插即用</li>
+<li><b>LlamaParse</b>：企业级文档解析服务（表格、复杂排版 PDF），免费额度够 demo</li>
+<li><b>多种 Index 类型</b>：VectorStoreIndex（向量）、SummaryIndex（总结）、KeywordTableIndex（关键词）、KnowledgeGraphIndex（知识图谱）</li>
+<li><b>Agent / Workflow</b>：LlamaIndex 也提供自己的 Agent 与工作流引擎（跟 LangGraph 定位重叠），入门 RAG 时用它自带 Agent 最省事</li>
+<li><b>可插拔检索</b>：QueryFusionRetriever（多路召回融合，类似你的 RRF）、AutoMergingRetriever（父子块合并）、BM25Retriever</li>
+</ul>
+
+<h2>6. 什么时候用 / 不用 LlamaIndex</h2>
+<div class="callout green">
+<b>用</b>：资料杂、格式多、量大（几十份文档起步）；要快速出效果；想要引用溯源、多路检索、Agent 一体的 RAG 能力；团队不想重复造轮子。
+</div>
+<div class="callout red">
+<b>不用</b>：数据源单一且固定（像你这个项目就 10 张表）；要极致定制检索逻辑（你的 BM25+同义词+RRF 就是为 Eval 逐项调出来的，框架反而碍事）；想深入理解 RAG 原理做学习（手写一遍 = 最好的课）。
+</div>
+
+<h2>7. 总结</h2>
+<p><b>LlamaIndex = 把"喂数据给 LLM"这件事产品化</b>。你项目里手写的表结构 RAG（加载 → 拼文档 → ChromaDB 向量化 → 检索 → 拼 prompt），正是它封装的核心流程。理解它的 5 个环节（Documents → Nodes → Index → Retriever → QueryEngine），你就能看懂任何 RAG 系统，也更容易判断"该自己写还是用框架"。</p>
+<p>对你正在学的路线（LangGraph → RAG → Memory → Harness）：RAG 这站建议把 <b>LangChain（入门）→ LlamaIndex（框架化 RAG）→ 手写（吃透原理）</b>串着学，三者互为镜子。</p>
+
+<div class="footer">
+白话讲解 · 2026-08-13 · 对照项目 agent/table_index.py 与 eval/run_eval.py 逐行比对 · 学习参考
+</div>
+</div>
+</body>
+</html>

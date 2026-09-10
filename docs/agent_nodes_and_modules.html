@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent 节点与模块全景 · 风控 NL2SQL 智能体</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#646a73;
+    --line:#e5e6eb; --brand:#2563eb; --brand-bg:#eef4ff;
+    --green:#16a34a; --green-bg:#ecfdf3;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --red:#dc2626; --red-bg:#fef2f2;
+    --purple:#7c3aed; --purple-bg:#f5f3ff;
+    --teal:#0d9488; --teal-bg:#f0fdfa;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif; line-height:1.7; padding:32px 16px;}
+  .wrap{max-width:960px; margin:0 auto;}
+  .hero{background:linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; border-radius:16px; padding:36px 40px; margin-bottom:28px;}
+  .hero h1{font-size:26px; font-weight:700; margin-bottom:8px;}
+  .hero p{opacity:.92; font-size:15px;}
+  .hero .tag{display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35); border-radius:20px; padding:2px 12px; font-size:13px; margin-top:12px; margin-right:8px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px 28px; margin-bottom:20px;}
+  .card h2{font-size:18px; font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:8px;}
+  .card h2 .no{background:var(--brand); color:#fff; width:26px; height:26px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;}
+  .card h3{font-size:15px; margin:18px 0 8px; color:var(--brand);}
+  .card .lead{color:var(--sub); font-size:14px; margin-bottom:14px;}
+  code{background:#f0f1f3; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-family:Consolas,Monaco,monospace; font-size:13px; color:#c2410c;}
+  pre{background:#0f172a; color:#e2e8f0; border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:13px; line-height:1.6; margin:10px 0;}
+  pre code{background:none; border:none; color:inherit; padding:0;}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:13.5px;}
+  th{background:#f2f4f7; text-align:left; padding:9px 12px; border:1px solid var(--line); font-weight:600; white-space:nowrap;}
+  td{padding:9px 12px; border:1px solid var(--line); vertical-align:top;}
+  tr:hover td{background:#fafbfc;}
+  .pill{display:inline-block; border-radius:20px; padding:1px 10px; font-size:12px; font-weight:600; white-space:nowrap;}
+  .p-blue{background:var(--brand-bg); color:var(--brand);}
+  .p-green{background:var(--green-bg); color:var(--green);}
+  .p-amber{background:var(--amber-bg); color:var(--amber);}
+  .p-red{background:var(--red-bg); color:var(--red);}
+  .p-purple{background:var(--purple-bg); color:var(--purple);}
+  .p-teal{background:var(--teal-bg); color:var(--teal);}
+  .tip{background:var(--amber-bg); border:1px solid #fde68a; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .tip strong{color:var(--amber);}
+  .flow{background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; overflow-x:auto;}
+  .legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--sub); margin-top:10px;}
+  .legend span{display:flex; align-items:center; gap:6px;}
+  .dot{width:12px; height:12px; border-radius:3px; display:inline-block;}
+  .file-row{display:flex; align-items:baseline; gap:10px; padding:8px 0; border-bottom:1px dashed var(--line); font-size:14px;}
+  .file-row:last-child{border-bottom:none;}
+  .file-name{font-family:Consolas,Monaco,monospace; font-size:13.5px; color:var(--brand); font-weight:600; white-space:nowrap;}
+  .file-desc{color:var(--sub); font-size:13.5px;}
+  .file-layer{flex-shrink:0; width:64px; text-align:center;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media (max-width:720px){.grid2{grid-template-columns:1fr;}}
+  .stat{display:flex; gap:14px; flex-wrap:wrap; margin-top:14px;}
+  .stat-item{background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3); border-radius:10px; padding:8px 16px; text-align:center;}
+  .stat-item .n{font-size:22px; font-weight:700;}
+  .stat-item .l{font-size:12px; opacity:.85;}
+  .footer{color:var(--sub); font-size:12.5px; text-align:center; margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <h1>🛡️ Agent 节点与模块全景</h1>
+    <p>风控 NL2SQL 智能体：10 个节点 + 2 条条件边 + 13 个代码文件，一次讲清"谁在做什么、数据怎么流"</p>
+    <div class="stat">
+      <div class="stat-item"><div class="n">10</div><div class="l">图节点</div></div>
+      <div class="stat-item"><div class="n">2</div><div class="l">条件边</div></div>
+      <div class="stat-item"><div class="n">13</div><div class="l">agent/ 代码文件</div></div>
+      <div class="stat-item"><div class="n">5</div><div class="l">功能分层</div></div>
+      <div class="stat-item"><div class="n">8</div><div class="l">组 Prompt 模板</div></div>
+    </div>
+    <div>
+      <span class="tag">LangGraph 1.2</span>
+      <span class="tag">Reflexion 自愈</span>
+      <span class="tag">Phase 7 记忆</span>
+    </div>
+  </div>
+
+  <!-- ============ 1. 节点全景图 ============ -->
+  <div class="card">
+    <h2><span class="no">1</span>节点全景图：一条流水线 + 一条自愈回路</h2>
+    <p class="lead">白话比喻：这是一条"风控问答流水线"。问题从左边进来，依次经过 5 道工序，最后从右边出去变成报告。中间有一道工序（执行 SQL）如果失败了，会绕回上游"返工"，最多返工 3 次——这就是 Reflexion 自愈回路。</p>
+
+    <div class="flow">
+      <svg viewBox="0 0 680 790" width="100%" role="img" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+        <title>风控 NL2SQL Agent 节点流程图</title>
+        <desc>10 个节点分 5 层：理解层、检索层、生成执行层（含 Reflexion 自愈回路）、分析输出层、记忆层</desc>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+
+        <g font-size="14" font-weight="500" text-anchor="middle">
+          <rect x="210" y="40" width="260" height="44" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="340" y="62" fill="#0C447C" dominant-baseline="central">用户问题</text>
+        </g>
+        <line x1="340" y1="84" x2="340" y2="100" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="112" width="600" height="92" rx="12" fill="#F8F8F6" stroke="#D3D1C7" stroke-width="0.5"/>
+        <rect x="40" y="112" width="6" height="92" rx="2" fill="#185FA5"/>
+        <text x="56" y="128" font-size="13" font-weight="500" fill="#444441">① 理解层 · 听懂问题</text>
+        <g font-size="14" font-weight="500" text-anchor="middle">
+          <rect x="90" y="140" width="230" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="205" y="162" fill="#0C447C" dominant-baseline="central">指代消解</text>
+          <text x="205" y="180" font-size="12" font-weight="400" fill="#185FA5" dominant-baseline="central">resolve_query</text>
+          <rect x="360" y="140" width="230" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="475" y="162" fill="#0C447C" dominant-baseline="central">意图理解</text>
+          <text x="475" y="180" font-size="12" font-weight="400" fill="#185FA5" dominant-baseline="central">understand_intent</text>
+        </g>
+        <line x1="320" y1="168" x2="356" y2="168" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="475" y1="196" x2="475" y2="222" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="224" width="600" height="92" rx="12" fill="#F8F8F6" stroke="#D3D1C7" stroke-width="0.5"/>
+        <rect x="40" y="224" width="6" height="92" rx="2" fill="#378ADD"/>
+        <text x="56" y="240" font-size="13" font-weight="500" fill="#444441">② 检索层 · 找对表</text>
+        <g font-size="14" font-weight="500" text-anchor="middle">
+          <rect x="210" y="252" width="260" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="340" y="274" fill="#0C447C" dominant-baseline="central">表选择</text>
+          <text x="340" y="292" font-size="12" font-weight="400" fill="#185FA5" dominant-baseline="central">select_tables · 混合检索</text>
+        </g>
+        <line x1="340" y1="308" x2="340" y2="334" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="336" width="600" height="162" rx="12" fill="#F8F8F6" stroke="#D3D1C7" stroke-width="0.5"/>
+        <rect x="40" y="336" width="6" height="162" rx="2" fill="#A32D2D"/>
+        <text x="56" y="352" font-size="13" font-weight="500" fill="#444441">③ 生成执行层 · 写对 SQL（会失败，会返工）</text>
+        <g font-size="14" font-weight="500" text-anchor="middle">
+          <rect x="90" y="364" width="230" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="205" y="386" fill="#0C447C" dominant-baseline="central">SQL 生成</text>
+          <text x="205" y="404" font-size="12" font-weight="400" fill="#185FA5" dominant-baseline="central">generate_sql</text>
+          <rect x="360" y="364" width="230" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="475" y="386" fill="#0C447C" dominant-baseline="central">执行查询</text>
+          <text x="475" y="404" font-size="12" font-weight="400" fill="#185FA5" dominant-baseline="central">execute_query · 安全校验</text>
+          <rect x="90" y="438" width="230" height="44" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5" stroke-dasharray="5,3"/>
+          <text x="205" y="454" fill="#444441" dominant-baseline="central">空数据兜底</text>
+          <text x="205" y="470" font-size="11" font-weight="400" fill="#5F5E5A" dominant-baseline="central">handle_empty</text>
+          <rect x="360" y="438" width="230" height="44" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5" stroke-dasharray="5,3"/>
+          <text x="475" y="454" fill="#791F1F" dominant-baseline="central">SQL 重写</text>
+          <text x="475" y="470" font-size="11" font-weight="400" fill="#A32D2D" dominant-baseline="central">repair_sql · Reflexion</text>
+        </g>
+        <line x1="320" y1="392" x2="356" y2="392" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="478" y1="420" x2="478" y2="436" stroke="#A32D2D" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="448" y1="436" x2="448" y2="420" stroke="#A32D2D" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <line x1="400" y1="420" x2="320" y2="436" stroke="#888780" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="492" y="428" font-size="11" fill="#A32D2D">报错 · 重写</text>
+
+        <path d="M590 420 L620 420 L620 508 L340 508 L340 516" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="520" width="600" height="92" rx="12" fill="#F8F8F6" stroke="#D3D1C7" stroke-width="0.5"/>
+        <rect x="40" y="520" width="6" height="92" rx="2" fill="#378ADD"/>
+        <text x="56" y="536" font-size="13" font-weight="500" fill="#444441">④ 分析输出层 · 讲人话</text>
+        <g font-size="14" font-weight="500" text-anchor="middle">
+          <rect x="90" y="548" width="230" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="205" y="570" fill="#0C447C" dominant-baseline="central">数据分析</text>
+          <text x="205" y="588" font-size="12" font-weight="400" fill="#185FA5" dominant-baseline="central">analyze_data</text>
+          <rect x="360" y="548" width="230" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="475" y="570" fill="#0C447C" dominant-baseline="central">报告生成</text>
+          <text x="475" y="588" font-size="12" font-weight="400" fill="#185FA5" dominant-baseline="central">generate_report</text>
+        </g>
+        <line x1="320" y1="576" x2="356" y2="576" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <path d="M475 604 L475 622 L340 622 L340 668" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <rect x="40" y="644" width="600" height="92" rx="12" fill="#F8F8F6" stroke="#D3D1C7" stroke-width="0.5"/>
+        <rect x="40" y="644" width="6" height="92" rx="2" fill="#0C447C"/>
+        <text x="56" y="660" font-size="13" font-weight="500" fill="#444441">⑤ 记忆层 · 记住你</text>
+        <g font-size="14" font-weight="500" text-anchor="middle">
+          <rect x="90" y="672" width="260" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="220" y="694" fill="#0C447C" dominant-baseline="central">偏好抽取</text>
+          <text x="220" y="712" font-size="12" font-weight="400" fill="#185FA5" dominant-baseline="central">extract_preferences</text>
+          <rect x="440" y="672" width="80" height="56" rx="16" fill="#2C2C2A" stroke="#2C2C2A" stroke-width="0.5"/>
+          <text x="480" y="700" fill="#FFFFFF" dominant-baseline="central">END</text>
+        </g>
+        <line x1="352" y1="700" x2="436" y2="700" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <path d="M205 482 L205 502 L628 502 L628 688 L354 688" fill="none" stroke="#888780" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+        <g font-size="12" fill="#444441">
+          <line x1="60" y1="757" x2="74" y2="757" stroke="#5F5E5A" stroke-width="1.5"/>
+          <text x="80" y="761">主链（成功路径）</text>
+          <line x1="200" y1="757" x2="214" y2="757" stroke="#A32D2D" stroke-width="1.5"/>
+          <text x="220" y="761">Reflexion 自愈回路</text>
+          <line x1="360" y1="757" x2="374" y2="757" stroke="#888780" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <text x="380" y="761">兜底分支</text>
+          <rect x="470" y="751" width="12" height="12" rx="3" fill="#F8F8F6" stroke="#D3D1C7" stroke-width="0.5"/>
+          <text x="488" y="761">色带 = 功能层</text>
+        </g>
+      </svg>
+      <p style="font-size:12.5px;color:#646a73;margin-top:10px;">图内已含图例：深灰实线 = 主链成功路径；红色 = Reflexion 自愈回路；灰色虚线 = 兜底分支；色带 = 功能层（竖条颜色同层标注）。</p>
+    </div>
+
+    <div class="tip"><strong>注意：</strong>图里 execute_query 的出口是一个"三岔路"条件边（不是简单直线）——这是全图唯一真正的分支点，也是 Reflexion 自愈的核心。详细逻辑见第 3 节。</div>
+  </div>
+
+  <!-- ============ 2. 节点逐个拆解 ============ -->
+  <div class="card">
+    <h2><span class="no">2</span>10 个节点逐个拆解：输入 → 输出</h2>
+    <p class="lead">每个节点就是一个 Python 函数，签名统一为 <code>f(state) -&gt; state</code>：读状态、干活、把新增字段写回状态。节点之间不直接传参，全靠共享的 <code>AgentState</code> 字典（LangGraph 的"黑板"模型）。</p>
+
+    <table>
+      <tr><th>#</th><th>节点</th><th>函数</th><th>白话职责</th><th>输入 → 输出（状态字段）</th></tr>
+      <tr>
+        <td>0</td>
+        <td><span class="pill p-blue">resolve_query</span></td>
+        <td><code>resolve_query_node</code></td>
+        <td>指代消解：结合历史把"那风险事件呢？"改写成完整问题</td>
+        <td><code>query + chat_history</code> → <code>resolved_query</code></td>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td><span class="pill p-purple">understand_intent</span></td>
+        <td><code>understand_intent</code></td>
+        <td>意图理解：判断是普通查询 / 分析 / 报告</td>
+        <td><code>resolved_query</code> → <code>intent</code></td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><span class="pill p-teal">select_tables</span></td>
+        <td><code>select_tables_node</code></td>
+        <td>表选择：规则保底 + BM25 + bge 向量 + RRF 融合，找出相关表</td>
+        <td><code>resolved_query</code> → <code>selected_tables / table_schemas / join_keys</code></td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><span class="pill p-green">generate_sql</span></td>
+        <td><code>generate_sql_node</code></td>
+        <td>SQL 生成：把 schema 和 join 关系喂给 LLM 写 SQL</td>
+        <td><code>resolved_query + table_schemas + join_keys</code> → <code>sql</code></td>
+      </tr>
+      <tr>
+        <td>3b</td>
+        <td><span class="pill p-red">repair_sql</span></td>
+        <td><code>repair_sql_node</code></td>
+        <td>Reflexion 重写：带着上次的报错"重新做人"再写一遍</td>
+        <td><code>sql + last_sql_error</code> → <code>sql′</code>，<code>sql_attempts +1</code></td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td><span class="pill p-red">execute_query</span></td>
+        <td><code>execute_query_node</code></td>
+        <td>执行：先过 sql_safety 安全校验，再查 MySQL，转可序列化类型</td>
+        <td><code>sql</code> → <code>data / error / last_sql_error</code></td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td><span class="pill p-amber">analyze_data</span></td>
+        <td><code>analyze_data_node</code></td>
+        <td>数据分析：LLM 看前 10 行数据，提炼结论</td>
+        <td><code>data</code> → <code>analysis</code></td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td><span class="pill p-amber">generate_report</span></td>
+        <td><code>generate_report_node</code></td>
+        <td>报告生成：把分析 + 数据整理成给用户看的报告</td>
+        <td><code>analysis + data</code> → <code>report</code></td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td><span class="pill" style="background:#f8fafc;color:#475569">handle_empty</span></td>
+        <td><code>handle_empty_node</code></td>
+        <td>空数据兜底：查不到就回一句温和的提示，不让流程崩</td>
+        <td>— → <code>report</code>（固定提示语）</td>
+      </tr>
+      <tr>
+        <td>8</td>
+        <td><span class="pill p-blue">extract_preferences</span></td>
+        <td><code>extract_preferences_node</code></td>
+        <td>偏好抽取：从"问题+报告"里抽业务域/条件/指标，写进长期记忆</td>
+        <td><code>query + report</code> → <code>preferences_extracted</code>（写 memory_store）</td>
+      </tr>
+    </table>
+
+    <h3>代码对照（nodes.py 真实签名）</h3>
+    <pre><code># agent/nodes.py —— 10 个节点函数，签名统一 (state) -> state
+def resolve_query_node(state) -> state:   # 0 指代消解
+def understand_intent(state) -> state:    # 1 意图理解
+def select_tables_node(state) -> state:   # 2 表选择（内部调 table_index.select_tables）
+def generate_sql_node(state) -> state:    # 3 SQL 生成
+def repair_sql_node(state) -> state:      # 3b Reflexion 重写（循环节点）
+def execute_query_node(state) -> state:   # 4 执行（sql_safety 校验 + 连接池）
+def analyze_data_node(state) -> state:    # 5 数据分析
+def generate_report_node(state) -> state: # 6 报告生成
+def handle_empty_node(state) -> state:    # 7 空数据兜底
+def extract_preferences_node(state) -> state:  # 8 偏好抽取（Phase 7）</code></pre>
+
+    <div class="tip"><strong>细节发现：</strong>graph.py 的 <code>NODE_LABELS</code>（前端节点进度条文案）只配了 8 个节点，<code>repair_sql</code> 和 <code>extract_preferences</code> 没配——所以前端进度里这两个节点显示的是英文名。功能不受影响，只是文案小瑕疵。</div>
+  </div>
+
+  <!-- ============ 3. 条件边与 Reflexion ============ -->
+  <div class="card">
+    <h2><span class="no">3</span>2 条条件边：真正的"智能"在分岔口</h2>
+    <p class="lead">普通边是死板的流水线（A 完了必走 B），条件边是"看情况走哪条路"。这个图有 2 个条件边函数，但实际生效的只有 1 个。</p>
+
+    <table>
+      <tr><th>条件边</th><th>挂在哪个节点</th><th>判断逻辑</th><th>状态</th></tr>
+      <tr>
+        <td><code>should_retry_sql</code></td>
+        <td>execute_query（三岔路）</td>
+        <td>
+          有 error 且 <code>sql_attempts &lt; 3</code> → <b>repair_sql</b>（重写重试）<br>
+          有 error 且已达上限 → <b>handle_empty</b>（放弃兜底）<br>
+          无 error 但数据为空 → <b>handle_empty</b>（合法空结果不重试）<br>
+          有数据 → <b>analyze_data</b>
+        </td>
+        <td><span class="pill p-green">生效</span></td>
+      </tr>
+      <tr>
+        <td><code>should_handle_empty</code></td>
+        <td>（早期版本挂在 execute_query 上）</td>
+        <td>数据为空或报错 → handle_empty，否则 analyze_data</td>
+        <td><span class="pill p-red">未注册（遗留）</span></td>
+      </tr>
+    </table>
+
+    <h3>为什么 should_handle_empty 是遗留代码</h3>
+    <p style="font-size:14px; color:var(--sub);">graph.py 第 33 行定义了它，但第 89 行实际注册的是 <code>should_retry_sql</code>——后者已经覆盖了空数据判断（<code>if not state.get("data"): return "handle_empty"</code>），还多了"报错重试"能力。老函数没删干净，属于死代码。面试被问"你代码有没有冗余"可以说这个。</p>
+
+    <h3>Reflexion 回路为什么能兜住错误</h3>
+    <pre><code># graph.py 关键片段
+MAX_SQL_REPAIR_ATTEMPTS = 3   # 重写上限，防死循环
+
+# execute_query 的出口三岔路
+workflow.add_conditional_edges(
+    "execute_query",
+    should_retry_sql,
+    {
+        "analyze_data": "analyze_data",   # 成功 → 继续分析
+        "repair_sql":   "repair_sql",     # 报错且次数<3 → 带着教训重写
+        "handle_empty": "handle_empty",   # 放弃 或 合法空结果
+    },
+)
+# repair_sql 完成后回到 execute_query，形成回路
+workflow.add_edge("repair_sql", "execute_query")</code></pre>
+    <p style="font-size:14px; color:var(--sub);">这一条回路就是项目里"Reflexion（反思）"的名字来源：LLM 写错 SQL → 数据库报错 → 把错误原文喂回去让它重写 → 再试，最多 3 次。每一次重写都带着上次的报错信息（<code>last_sql_error</code>），所以叫"带着教训重写"。</p>
+  </div>
+
+  <!-- ============ 4. 五层功能分组 ============ -->
+  <div class="card">
+    <h2><span class="no">4</span>节点按功能分 5 层：理解 → 检索 → 生成 → 输出 → 记忆</h2>
+    <p class="lead">把 10 个节点归进 5 层，每一层回答一个问题。这是面试讲架构时最顺的叙述顺序。</p>
+
+    <table>
+      <tr><th>层</th><th>回答的问题</th><th>节点</th><th>比喻</th></tr>
+      <tr>
+        <td><span class="pill p-blue">① 理解层</span></td>
+        <td>用户到底想问什么？</td>
+        <td>resolve_query → understand_intent</td>
+        <td>接待员：先听懂人话</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-teal">② 检索层</span></td>
+        <td>问题涉及哪几张表？</td>
+        <td>select_tables</td>
+        <td>图书管理员：查目录找书</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-green">③ 生成执行层</span></td>
+        <td>SQL 怎么写、怎么跑出数？</td>
+        <td>generate_sql → execute_query ↺ repair_sql</td>
+        <td>写代码的程序员 + 质检返工</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-amber">④ 分析输出层</span></td>
+        <td>数据说明了什么？怎么讲给人听？</td>
+        <td>analyze_data → generate_report（handle_empty 兜底）</td>
+        <td>分析师：把数字翻译成结论</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-purple">⑤ 记忆层</span></td>
+        <td>用户关心什么，下次怎么服务得更好？</td>
+        <td>extract_preferences（最后收尾）</td>
+        <td>管家：记住你的习惯</td>
+      </tr>
+    </table>
+
+    <div class="tip"><strong>为什么 extract_preferences 放最后？</strong>两条路（正常出报告 / 空数据兜底）都会汇到它——不管这轮成功还是失败，都要尝试从"问题+回答"里学点什么。它是典型的"收尾节点"，不参与主业务判断。</div>
+  </div>
+
+  <!-- ============ 5. 代码模块划分 ============ -->
+  <div class="card">
+    <h2><span class="no">5</span>代码模块：agent/ 目录 13 个文件分 4 层</h2>
+    <p class="lead">节点只是"前台演员"，背后还有一整套"后台"支撑。13 个文件按职责分 4 层，<code>nodes.py</code> 是唯一直接调用所有能力的枢纽。</p>
+
+    <h3>① 状态与编排层（2 个文件）</h3>
+    <div class="file-row"><span class="file-layer"><span class="pill p-blue">编排</span></span><span class="file-name">graph.py</span><span class="file-desc">状态图构建：加 10 个节点、连边、注册 2 条条件边、SQLite checkpointer 持久化会话、run_agent / stream_agent 入口</span></div>
+    <div class="file-row"><span class="file-layer"><span class="pill p-blue">编排</span></span><span class="file-name">state.py</span><span class="file-desc">AgentState TypedDict：16 个字段定义"黑板"上有什么（query → resolved_query → intent → selected_tables → sql → data → analysis → report）</span></div>
+
+    <h3>② 节点与业务层（3 个文件）</h3>
+    <div class="file-row"><span class="file-layer"><span class="pill p-green">业务</span></span><span class="file-name">nodes.py</span><span class="file-desc">10 个节点函数 + LLM 线程本地单例 + tenacity 重试的 safe_llm_call</span></div>
+    <div class="file-row"><span class="file-layer"><span class="pill p-teal">检索</span></span><span class="file-name">table_index.py</span><span class="file-desc">表索引与混合检索：规则保底 + BM25 + bge-small-zh 向量 + RRF 融合 + 动态阈值截断 + 同义词表（精度 63% 的核心战场）</span></div>
+    <div class="file-row"><span class="file-layer"><span class="pill p-amber">提示词</span></span><span class="file-name">prompts.py</span><span class="file-desc">8 组 Prompt 模板：RESOLVE / INTENT / SQL_GEN / SQL_REPAIR / ANALYSIS / REPORT / EMPTY_DATA / EXTRACT_PREFERENCES</span></div>
+
+    <h3>③ 工程基建层（4 个文件）</h3>
+    <div class="file-row"><span class="file-layer"><span class="pill p-purple">基建</span></span><span class="file-name">config.py</span><span class="file-desc">pydantic-settings 配置：DeepSeek 模型/密钥、温度、开关（MCP/缓存/checkpoint）、路径等，环境变量可覆盖</span></div>
+    <div class="file-row"><span class="file-layer"><span class="pill p-purple">基建</span></span><span class="file-name">db_pool.py</span><span class="file-desc">MySQL 连接池（pymysql），避免每次查询重建连接</span></div>
+    <div class="file-row"><span class="file-layer"><span class="pill p-purple">基建</span></span><span class="file-name">sql_safety.py</span><span class="file-desc">SQL 安全校验：只允许 SELECT、禁止 DDL/DML，防止 LLM 生成危险 SQL</span></div>
+    <div class="file-row"><span class="file-layer"><span class="pill p-purple">基建</span></span><span class="file-name">observability.py</span><span class="file-desc">日志 + Langfuse 可观测：节点起止计时、LLM token/耗时/成本统计（前端展示的 _llm_calls 等）</span></div>
+
+    <h3>④ 扩展能力层（3 个文件）</h3>
+    <div class="file-row"><span class="file-layer"><span class="pill p-teal">扩展</span></span><span class="file-name">mcp_client.py</span><span class="file-desc">MCP 模式客户端：把 select_tables / 执行 SQL 换成 MCP 工具调用（settings.use_mcp_tools 开关），实现检索与执行解耦</span></div>
+    <div class="file-row"><span class="file-layer"><span class="pill p-teal">扩展</span></span><span class="file-name">memory_store.py</span><span class="file-desc">跨会话长期记忆（Phase 7）：SqliteStore 存用户偏好（业务域/条件/指标/风格），供新会话召回</span></div>
+    <div class="file-row"><span class="file-layer"><span class="pill p-teal">扩展</span></span><span class="file-name">semantic_cache.py</span><span class="file-desc">语义缓存（Phase 8）：相似问题直接返回历史结果，省 token 提速（Eval 跑分会关掉保证真实）</span></div>
+  </div>
+
+  <!-- ============ 6. 状态流转 ============ -->
+  <div class="card">
+    <h2><span class="no">6</span>数据流：状态字段的"接力棒"</h2>
+    <p class="lead">节点之间不直接传参，所有中间结果都写在 <code>AgentState</code> 这个共享字典里。整条链上字段的演化顺序（state.py 里 16 个字段，核心 11 个）：</p>
+
+    <div class="flow">
+      <svg viewBox="0 0 900 120" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Consolas, Monaco, monospace">
+        <defs>
+          <marker id="arr2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+            <path d="M0,0 L8,4.5 L0,9 Z" fill="#94a3b8"/>
+          </marker>
+        </defs>
+        <g font-size="12.5" text-anchor="middle">
+          <rect x="5" y="30" width="118" height="44" rx="8" fill="#eef4ff" stroke="#2563eb"/>
+          <text x="64" y="57" fill="#1e3a8a">query</text>
+          <rect x="155" y="30" width="118" height="44" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+          <text x="214" y="57" fill="#4c1d95">resolved_query</text>
+          <rect x="305" y="30" width="100" height="44" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+          <text x="355" y="57" fill="#4c1d95">intent</text>
+          <rect x="437" y="30" width="150" height="44" rx="8" fill="#f0fdfa" stroke="#0d9488"/>
+          <text x="512" y="57" fill="#115e59">selected_tables</text>
+          <rect x="619" y="30" width="118" height="44" rx="8" fill="#ecfdf3" stroke="#16a34a"/>
+          <text x="678" y="57" fill="#14532d">sql</text>
+          <rect x="769" y="30" width="126" height="44" rx="8" fill="#fef2f2" stroke="#dc2626"/>
+          <text x="832" y="57" fill="#7f1d1d">data/error</text>
+        </g>
+        <line x1="123" y1="52" x2="153" y2="52" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="273" y1="52" x2="303" y2="52" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="405" y1="52" x2="435" y2="52" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="587" y1="52" x2="617" y2="52" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="737" y1="52" x2="767" y2="52" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <g font-size="12" text-anchor="middle">
+          <rect x="155" y="96" width="118" height="20" rx="5" fill="#fffbeb" stroke="#d97706"/>
+          <text x="214" y="110" fill="#78350f">analysis</text>
+          <rect x="305" y="96" width="100" height="20" rx="5" fill="#fffbeb" stroke="#d97706"/>
+          <text x="355" y="110" fill="#78350f">report</text>
+          <rect x="437" y="96" width="150" height="20" rx="5" fill="#eef4ff" stroke="#2563eb"/>
+          <text x="512" y="110" fill="#1e3a8a">preferences_extracted</text>
+        </g>
+        <path d="M 832,74 C 832,92 400,92 405,106" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arr2)"/>
+        <text x="610" y="90" fill="#64748b" font-size="11" font-family="Microsoft YaHei">data → analysis → report → 偏好</text>
+      </svg>
+    </div>
+
+    <div class="tip"><strong>理解要点：</strong>每个节点只"认领"自己负责的字段，写回后交给下一个节点。比如 generate_sql 只写 <code>sql</code>，不管表怎么选的；execute_query 只写 <code>data/error</code>，不管 SQL 怎么来的。解耦彻底，单独测任何一个节点都行（tests/ 里就是这么测的）。</div>
+  </div>
+
+  <!-- ============ 7. 常见问答 ============ -->
+  <div class="card">
+    <h2><span class="no">7</span>面试/理解常见问答</h2>
+    <table>
+      <tr><th style="width:38%">问题</th><th>一句话答案</th></tr>
+      <tr><td>你这个图有几个节点？</td><td>10 个：指代消解、意图理解、表选择、SQL 生成、执行、Reflexion 重写、分析、报告、空数据兜底、偏好抽取</td></tr>
+      <tr><td>为什么说 8 节点？</td><td>主链上"成功路径"的核心节点是 8 个（不含 repair_sql 和 handle_empty 两个分支节点），旧版文档沿用此口径；graph.py 实际 add_node 了 10 个</td></tr>
+      <tr><td>图的分支点在哪？</td><td>只有 1 个真正分支：execute_query 出口的 should_retry_sql 三岔路（成功 / 重写 / 兜底）</td></tr>
+      <tr><td>Reflexion 是什么？</td><td>SQL 执行报错后，把错误喂回 LLM 重写再试，最多 3 次（repair_sql ↔ execute_query 回路）</td></tr>
+      <tr><td>记忆分几层？</td><td>2 层：会话内（graph 的 checkpointer 按 thread_id 存最近 6 轮）+ 跨会话（extract_preferences 抽取偏好写 SqliteStore）</td></tr>
+      <tr><td>表选择为什么单独一个模块？</td><td>它是 NL2SQL 精度瓶颈（23%→63% 的战场），规则+BM25+向量+RRF 都在 table_index.py，与图解耦可独立测试</td></tr>
+    </table>
+  </div>
+
+  <div class="footer">生成于 2026-08-21 · 依据 agent/graph.py · agent/nodes.py · agent/state.py 实测核对</div>
+</div>
+</body>
+</html>

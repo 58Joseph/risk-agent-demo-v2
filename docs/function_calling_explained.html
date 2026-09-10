@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Function Calling 原理详解 · 模型填申请单，应用去执行</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#646a73;
+    --line:#e5e6eb; --brand:#2563eb; --brand-bg:#eef4ff;
+    --green:#16a34a; --green-bg:#ecfdf3;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --red:#dc2626; --red-bg:#fef2f2;
+    --purple:#7c3aed; --purple-bg:#f5f3ff;
+    --teal:#0d9488; --teal-bg:#f0fdfa;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif; line-height:1.8; padding:32px 16px;}
+  .wrap{max-width:980px; margin:0 auto;}
+  .hero{background:linear-gradient(135deg,#1e3a8a,#7c3aed); color:#fff; border-radius:16px; padding:36px 40px; margin-bottom:26px;}
+  .hero h1{font-size:25px; font-weight:700; margin-bottom:10px;}
+  .hero p{opacity:.93; font-size:14.5px;}
+  .hero .tag{display:inline-block; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:20px; padding:2px 12px; font-size:12.5px; margin-top:12px; margin-right:8px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px 28px; margin-bottom:20px;}
+  .card h2{font-size:18px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px;}
+  .card h2 .no{background:var(--brand); color:#fff; width:26px; height:26px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;}
+  .card h3{font-size:15px; margin:20px 0 8px; color:var(--brand);}
+  .card .lead{color:var(--sub); font-size:14px; margin-bottom:12px;}
+  code{background:#f0f1f3; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-family:Consolas,Monaco,monospace; font-size:12.5px; color:#c2410c;}
+  pre{background:#0f172a; color:#e2e8f0; border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:12.5px; line-height:1.65; margin:10px 0;}
+  pre code{background:none; border:none; color:inherit; padding:0;}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:13px;}
+  th{background:#f2f4f7; text-align:left; padding:8px 12px; border:1px solid var(--line); font-weight:600;}
+  td{padding:8px 12px; border:1px solid var(--line); vertical-align:top;}
+  tr:hover td{background:#fafbfc;}
+  .flow{background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; overflow-x:auto;}
+  .tip{background:var(--amber-bg); border:1px solid #fde68a; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .tip strong{color:var(--amber);}
+  .ok{background:var(--green-bg); border:1px solid #bbe6c5; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .ok strong{color:var(--green);}
+  .warn{background:var(--red-bg); border:1px solid #f3c1c1; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .warn strong{color:var(--red);}
+  .pill{display:inline-block; border-radius:20px; padding:1px 10px; font-size:12px; font-weight:600; white-space:nowrap;}
+  .p-blue{background:var(--brand-bg); color:var(--brand);}
+  .p-green{background:var(--green-bg); color:var(--green);}
+  .p-amber{background:var(--amber-bg); color:var(--amber);}
+  .p-red{background:var(--red-bg); color:var(--red);}
+  .p-purple{background:var(--purple-bg); color:var(--purple);}
+  .p-teal{background:var(--teal-bg); color:var(--teal);}
+  .src{font-size:12.5px; color:var(--sub); border-top:1px dashed var(--line); margin-top:14px; padding-top:10px;}
+  .footer{color:var(--sub); font-size:12.5px; text-align:center; margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <h1>📞 Function Calling 原理详解</h1>
+    <p>一句话：<b>模型负责填"调用申请单"（找谁、带什么参数），应用负责审核、执行、把结果交回模型。</b>模型从头到尾不运行任何代码——它只会"开口要"。<br>本篇基于 OpenAI 官方文档与权威课程资料，并结合你项目里的 MCP 代码对照讲解。</p>
+    <div>
+      <span class="tag">OpenAI 官方文档</span>
+      <span class="tag">北大 AI 课程</span>
+      <span class="tag">2023.6 首次推出</span>
+      <span class="tag">结合你的 mcp_client.py</span>
+    </div>
+  </div>
+
+  <!-- ============ 1. 5步闭环 ============ -->
+  <div class="card">
+    <h2><span class="no">1</span>一次完整的 Function Calling：5 步闭环</h2>
+    <p class="lead">白话版：你去饭店点菜。你（用户）说想吃什么 → 服务员（应用）把菜单（工具定义）拿给厨师（模型）看 → 厨师写下"回锅肉，少辣"的条子（tool_call）递给服务员 → 服务员下锅炒（应用执行函数）→ 把菜端给厨师尝（结果回传模型）→ 厨师确认好了，服务员给你上菜（最终回答）。</p>
+    <div class="flow">
+      <svg viewBox="0 0 680 420" width="100%" role="img" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, sans-serif">
+        <title>Function Calling 五步闭环</title>
+        <desc>用户发问，应用带工具定义请求模型，模型返回调用请求，应用执行，结果回传，模型生成最终回答</desc>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <g font-size="14" font-weight="500" text-anchor="middle">
+          <rect x="40" y="70" width="150" height="64" rx="10" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/>
+          <text x="115" y="95" fill="#501313" dominant-baseline="central">用户</text>
+          <text x="115" y="116" font-size="11.5" font-weight="400" fill="#A32D2D" dominant-baseline="central">提出问题</text>
+          <rect x="265" y="70" width="150" height="64" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="340" y="95" fill="#0C447C" dominant-baseline="central">应用 / Agent</text>
+          <text x="340" y="116" font-size="11.5" font-weight="400" fill="#185FA5" dominant-baseline="central">掌握执行权</text>
+          <rect x="490" y="70" width="150" height="64" rx="10" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+          <text x="565" y="95" fill="#26215C" dominant-baseline="central">大模型 (LLM)</text>
+          <text x="565" y="116" font-size="11.5" font-weight="400" fill="#534AB7" dominant-baseline="central">只会开口要</text>
+          <rect x="265" y="280" width="150" height="64" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+          <text x="340" y="305" fill="#04342C" dominant-baseline="central">外部函数 / API</text>
+          <text x="340" y="326" font-size="11.5" font-weight="400" fill="#0F6E56" dominant-baseline="central">真正执行的地方</text>
+        </g>
+        <path d="M190 90 L263 90" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="226" y="78" font-size="11.5" fill="#5F5E5A" text-anchor="middle">① 问题</text>
+        <path d="M415 90 L488 90" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="451" y="78" font-size="11.5" fill="#5F5E5A" text-anchor="middle">② 问题+工具定义</text>
+        <path d="M490 134 L340 170 L340 176" fill="none" stroke="#A32D2D" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="508" y="158" font-size="11.5" fill="#A32D2D">③ 调用请求 tool_calls</text>
+        <path d="M340 176 L340 278" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="352" y="230" font-size="11.5" fill="#185FA5">④ 校验并执行</text>
+        <path d="M340 344 L340 380 L565 380 L565 136" fill="none" stroke="#0F6E56" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="500" y="398" font-size="11.5" fill="#0F6E56">⑤ 结果回传模型</text>
+        <path d="M115 134 L115 170 L263 170 L263 152" fill="none" stroke="#7C3Aed" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="140" y="162" font-size="11.5" fill="#7C3Aed">⑥ 最终回答</text>
+        <g font-size="11.5" fill="#888780">
+          <text x="40" y="45" font-weight="500">执行权边界：模型只能"申请"，应用才有"执行"的钥匙</text>
+        </g>
+      </svg>
+    </div>
+    <table>
+      <tr><th>步</th><th>谁</th><th>做什么</th></tr>
+      <tr><td>①</td><td>用户 → 应用</td><td>用户提出问题："北京今天天气怎么样？"</td></tr>
+      <tr><td>②</td><td>应用 → 模型</td><td>把问题 + 一份"工具说明书"（tools，JSON Schema 格式）发给模型</td></tr>
+      <tr><td>③</td><td>模型 → 应用</td><td>模型判断该用哪个工具，返回结构化调用请求：<code>tool_calls = [{name: "get_weather", arguments: {location: "北京"}}]</code></td></tr>
+      <tr><td>④</td><td>应用</td><td>解析请求 → 校验参数/权限 → 真正执行 <code>get_weather("北京")</code></td></tr>
+      <tr><td>⑤</td><td>应用 → 模型</td><td>把执行结果以 <code>role=tool</code> 消息回传（带 <code>tool_call_id</code> 关联）</td></tr>
+      <tr><td>⑥</td><td>模型 → 用户</td><td>模型综合结果生成自然语言回答："北京今天 22°C，晴。"（也可能继续调用下一个工具）</td></tr>
+    </table>
+    <div class="warn"><strong>最重要的一句话：模型从不执行函数。</strong>它返回的只是"申请单"。如果应用不执行，外部世界什么都不会发生——删库、转账、发邮件这类动作，真正的钥匙永远握在应用手里。这是 Function Calling 安全设计的基石。</div>
+  </div>
+
+  <!-- ============ 2. 概念区分 ============ -->
+  <div class="card">
+    <h2><span class="no">2</span>三个概念别混淆：Function / Call / Calling</h2>
+    <table>
+      <tr><th>术语</th><th>白话</th><th>例子</th></tr>
+      <tr><td><b>Function / Tool</b><br>（工具）</td><td>提供给模型使用的一项能力</td><td>查天气、查数据库、转账、发邮件</td></tr>
+      <tr><td><b>Function Call / Tool Call</b><br>（调用请求）</td><td>模型返回的一条"结构化申请"</td><td><code>{"name":"get_weather", "arguments":{"location":"北京"}}</code></td></tr>
+      <tr><td><b>Function Calling</b><br>（机制）</td><td>从提供工具→模型申请→应用执行→结果回传的完整闭环</td><td>上面那 5 步</td></tr>
+    </table>
+    <p style="font-size:14px;">OpenAI 语境里 Function Calling 也叫 <b>Tool Calling</b>（工具调用）；Anthropic 叫 <b>Tool Use</b>。本质是同一件事。Function 是 Tool 的一种（用 JSON Schema 描述参数的函数型工具）。</p>
+  </div>
+
+  <!-- ============ 3. 工具定义 ============ -->
+  <div class="card">
+    <h2><span class="no">3</span>工具说明书长什么样：JSON Schema</h2>
+    <p class="lead">第②步里发给模型的那份"工具说明书"，是一个 JSON 数组，每个工具三要素：<b>名字（name）、干什么的（description）、参数怎么填（parameters）</b>。</p>
+    <pre><code>tools = [
+  {
+    "type": "function",
+    "function": {
+      "name": "get_weather",          // ① 名字：模型填申请单时写它
+      "description": "获取指定地点的天气信息",  // ② 描述：模型靠它判断"该不该用、什么时候用"
+      "parameters": {                  // ③ 参数：JSON Schema，约束参数怎么填
+        "type": "object",
+        "properties": {
+          "location": {"type": "string", "description": "城市名称"},
+          "unit": {"type": "string", "enum": ["celsius", "fahrenheit"]}  // 枚举约束
+        },
+        "required": ["location"]       // 必填项
+      }
+    }
+  }
+]</code></pre>
+    <table>
+      <tr><th>字段</th><th>作用</th><th>注意</th></tr>
+      <tr><td><code>name</code></td><td>调用标识</td><td>应用靠它路由到对应的 Python 函数</td></tr>
+      <tr><td><code>description</code></td><td>告诉模型"这工具干嘛的"</td><td><b>写得好不好直接决定模型选得对不对</b>——这是 prompt engineering 的战场</td></tr>
+      <tr><td><code>parameters</code></td><td>JSON Schema 约束参数形状</td><td>支持类型、枚举、嵌套对象、必填项；约束越严，模型越不容易填错</td></tr>
+    </table>
+    <div class="tip"><strong>为什么要 JSON Schema 而不是自然语言？</strong>① 程序能稳定解析，不用从一句话里猜字段；② Schema 约束类型/必填/枚举，减少歧义；③ 执行前应用能做校验拦截；④ 调用 ID + 参数 + 结果可记录、可重试、可审计。但注意：<b>Schema 管得了"形状"，管不了"业务含义"</b>——转账金额、收件人这类高风险参数，应用端仍需二次确认。</div>
+  </div>
+
+  <!-- ============ 4. 模型返回什么 ============ -->
+  <div class="card">
+    <h2><span class="no">4</span>模型返回的"申请单"长什么样</h2>
+    <p class="lead">第③步，模型不是说话，而是吐出一段结构化 JSON——这是 Function Calling 和"让模型自由发挥文本"的本质区别。</p>
+    <pre><code>response.choices[0].message.tool_calls = [
+  {
+    "id": "call_abc123",              // 调用ID：回传结果时用它关联
+    "type": "function",
+    "function": {
+      "name": "get_weather",          // 找谁
+      "arguments": "{\"location\":\"北京\",\"unit\":\"celsius\"}"  // 带什么参数（JSON字符串）
+    }
+  }
+]</code></pre>
+    <p style="font-size:14px;">应用拿到后做的事：<code>json.loads(arguments)</code> 反序列化 → 按 <code>name</code> 路由到函数 → 调用 → 把结果作为 <code>{"role": "tool", "tool_call_id": "call_abc123", "content": ...}</code> 写回对话 → 再次请求模型。这一步就是 OpenAI 官方文档说的"多步对话"。</p>
+  </div>
+
+  <!-- ============ 5. 高级玩法 ============ -->
+  <div class="card">
+    <h2><span class="no">5</span>高级玩法：四种控制 + 并行 + 流式 + 严格模式</h2>
+    <h3>5.1 tool_choice：控制"是否必须调用"</h3>
+    <table>
+      <tr><th>取值</th><th>行为</th></tr>
+      <tr><td><code>auto</code>（默认）</td><td>模型自己判断，可能调也可能不调</td></tr>
+      <tr><td><code>required</code></td><td>强制这轮必须调用一个工具</td></tr>
+      <tr><td><code>{"type":"function","name":"get_weather"}</code></td><td>强制调用指定工具</td></tr>
+      <tr><td><code>none</code></td><td>禁用工具，纯文本回答</td></tr>
+    </table>
+    <h3>5.2 并行调用</h3>
+    <p style="font-size:14px;">模型可以在一次回复里返回<b>多个</b> tool_calls（比如同时查北京和上海的天气）。应用可以并行执行，注意线程安全和副作用。</p>
+    <h3>5.3 流式</h3>
+    <p style="font-size:14px;">流式响应里 tool_calls 是<b>分片到达</b>的，应用需要增量拼接 arguments 字符串，收齐后再执行。</p>
+    <h3>5.4 strict 严格模式</h3>
+    <p style="font-size:14px;">开启 <code>"strict": true</code> 后，模型保证输出的 arguments 严格符合 Schema（OpenAI 的 Structured Outputs 技术），显著降低"格式漂移"。</p>
+  </div>
+
+  <!-- ============ 6. 历史与生态 ============ -->
+  <div class="card">
+    <h2><span class="no">6</span>历史与生态：2023 年 OpenAI 首创，MCP 是新基建</h2>
+    <div class="kv" style="font-size:14px; line-height:2;">
+      <p>· <b>2023 年 6 月</b>：OpenAI 在 GPT-3.5 / GPT-4 的 API 中首次推出 Function Calling，随后各家模型（Claude、Gemini、DeepSeek 等）迅速跟进支持。</p>
+      <p>· <b>本质</b>：这是给"只会生成文本"的 LLM 装了一个<b>结构化输出口</b>——把"该调什么、传什么参"变成可解析的 JSON，应用就能安全地替它执行。</p>
+      <p>· <b>MCP（Model Context Protocol）</b>：2024 年底 Anthropic 推出的<b>统一工具协议</b>。Function Calling 解决"怎么调"，MCP 解决"工具从哪来、怎么统一描述"——MCP server 把工具通过 <code>tools/list</code> 暴露，客户端拿到后本质还是走 Function Calling 让模型选择。二者是"传输协议"与"调用机制"的配套关系。</p>
+    </div>
+  </div>
+
+  <!-- ============ 7. 结合项目 ============ -->
+  <div class="card">
+    <h2><span class="no">7</span>结合你的项目：两种模式对照（mcp_client.py 实证）</h2>
+    <p class="lead">你的风控 Agent 恰好同时展示了"不用 Function Calling"和"用 Function Calling"两种姿态，对照着看理解最深。</p>
+    <table>
+      <tr><th>模式</th><th>开关</th><th>怎么做</th><th>Function Calling 的角色</th></tr>
+      <tr>
+        <td><b>Prompt 直出模式</b>（默认）</td>
+        <td><code>use_mcp_tools=False</code></td>
+        <td>把表 schema 写进 system prompt，让 LLM 直接输出 SQL 文本，正则剥掉代码块</td>
+        <td><b>不用</b>——靠 prompt 约定 + 事后解析，缺点是格式可能漂移</td>
+      </tr>
+      <tr>
+        <td><b>MCP 工具模式</b></td>
+        <td><code>use_mcp_tools=True</code></td>
+        <td><code>MultiServerMCPClient</code> 连接两个 MCP server（metadata:9100 / sql:9101），把工具包装成 langchain Tool</td>
+        <td>工具被声明为可调用的 function；节点代码直接 <code>tools["metadata_search_tables"].ainvoke(...)</code> 调用——属于"应用显式路由调用"的用法</td>
+      </tr>
+    </table>
+    <pre><code># agent/mcp_client.py（你的代码，真实）
+def mcp_search_tables(query, top_k=3):
+    tools = _get_tools()   # MCP server 暴露的工具 → langchain Tool（带 name + args schema）
+    res = asyncio.run(tools["metadata_search_tables"].ainvoke({"query": query, "top_k": top_k}))
+    return json.loads(res[0]["text"])["tables"]</code></pre>
+    <div class="tip"><strong>进阶理解：</strong>你的 MCP 模式是"应用代码硬编码调哪个工具"（手动执行第③步的<code>name</code>路由）。如果要让 <b>LLM 自主决定调哪个工具</b>（完整 Function Calling），标准做法是 LangGraph 里 <code>llm.bind_tools(tools)</code>，让模型输出 tool_calls、Agent 循环自动执行——这是 LangGraph 的 ReAct Agent 模式，属于你学习路线图里"Agent 编排"的下一步内容。</div>
+  </div>
+
+  <!-- ============ 8. 误区 ============ -->
+  <div class="card">
+    <h2><span class="no">8</span>三个常见误区（面试高频）</h2>
+    <table>
+      <tr><th>误区</th><th>真相</th></tr>
+      <tr><td>模型返回调用 = 函数已执行</td><td>错。模型只返回"请求"，执行权在应用；应用不跑，世界不变</td></tr>
+      <tr><td>有 Schema 参数就可信</td><td>错。Schema 约束"形状"，不保证"业务正确"——转账金额、文件路径等高危参数要二次校验</td></tr>
+      <tr><td>一次问题只会调用一次</td><td>错。复杂任务会连环调用：先搜索→再读文件→再计算→再写系统，模型可能根据第一次结果决定下一次</td></tr>
+    </table>
+  </div>
+
+  <!-- ============ 9. 面试话术 ============ -->
+  <div class="card">
+    <h2><span class="no">9</span>30 秒面试话术</h2>
+    <div class="ok" style="font-size:13.5px;">
+      "Function Calling 是让模型以<b>结构化 JSON</b>表达工具调用意图的机制，核心是<b>执行权分离</b>：模型只负责输出 <code>tool_calls</code>（函数名+参数），真正执行、校验、授权都在应用侧。完整闭环 5 步：带工具定义请求 → 模型返回调用请求 → 应用校验执行 → 结果以 <code>role=tool</code> 回传 → 模型生成最终回答。工具用 JSON Schema 描述（name/description/parameters），所以能约束参数、能审计、能防高危操作。它最早由 OpenAI 在 2023 年 6 月推出，是 Agent 连接外部世界的标准机制；MCP 则是在其上的一层统一工具协议。"
+    </div>
+  </div>
+
+  <div class="src">
+    <b>来源：</b>
+    · OpenAI 官方文档《Function calling》(platform.openai.com/docs/guides/function-calling)
+    · 北大 AI 课程《工具调用 (Function Calling)》(aiphy.pku.edu.cn/course/llm-agent/tool-calling)
+    · Cormack 2009 RRF 无关；本文 Function Calling 部分引 CQUPT 通信 ICT 战队科普《什么是 Function Call》
+  </div>
+
+  <div class="footer">生成于 2026-08-24 · 结合项目 agent/mcp_client.py 实证对照</div>
+</div>
+</body>
+</html>

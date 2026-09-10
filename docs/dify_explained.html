@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dify 是什么（白话 + 对照你手写的 Agent 项目）</title>
+<style>
+  :root{--bg:#ffffff;--surface:#f7f8fa;--border:#e3e6ea;--code-bg:#1e2430;--text:#1f2329;--muted:#646a73;--blue:#185fa5;--blue-bg:#e6f1fb;--amber:#854f0b;--amber-bg:#faf0da;--green:#3b6d11;--green-bg:#eaf3de;--red:#a32d2d;--red-bg:#fcebeb;--purple:#534ab7;--purple-bg:#eeedfe;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:32px 20px 60px;}
+  .wrap{max-width:900px;margin:0 auto;}
+  h1{font-size:26px;font-weight:700;margin-bottom:6px;}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:24px;}
+  h2{font-size:20px;font-weight:700;margin:36px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--blue-bg);}
+  h3{font-size:16px;font-weight:700;margin:20px 0 8px;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0 10px 24px;}
+  li{margin:6px 0;}
+  code{background:#f0f1f4;border-radius:4px;padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:13px;color:#b0281a;}
+  pre{background:var(--code-bg);color:#e6e9ef;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.7;margin:12px 0;font-family:Consolas,"Courier New",monospace;}
+  pre code{background:none;color:inherit;padding:0;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;vertical-align:top;}
+  th{background:var(--surface);font-weight:700;}
+  tr:nth-child(even) td{background:#fbfcfd;}
+  .callout{border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14px;}
+  .callout.blue{background:var(--blue-bg);border-left:4px solid var(--blue);}
+  .callout.amber{background:var(--amber-bg);border-left:4px solid #ba7517;}
+  .callout.green{background:var(--green-bg);border-left:4px solid var(--green);}
+  .callout.red{background:var(--red-bg);border-left:4px solid var(--red);}
+  .callout.purple{background:var(--purple-bg);border-left:4px solid var(--purple);}
+  .callout b{display:block;margin-bottom:4px;}
+  .diagram{background:#fbfcfe;border:1px solid var(--border);border-radius:12px;padding:10px;margin:16px 0;overflow-x:auto;}
+  .diagram svg{display:block;min-width:760px;}
+  .footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Dify 是什么</h1>
+<div class="sub">白话讲解 · 对照 risk-agent-demo-v2（你手写的 LangGraph Agent）· 2026-08 信息核实</div>
+
+<div class="callout blue">
+<b>一句话定义</b>
+Dify（发音 /ˈdaɪfɪ/，意为 <b>"Do It For You"</b>）是一个开源的 <b>LLM 应用开发平台（LLMOps）</b>：把构建 AI 应用需要的一切——模型接入、Prompt 编排、RAG 知识库、Agent 框架、工作流编排、日志监控、应用发布——都做成了<b>可视化界面</b>。你<b>拖拽 + 配置</b>就能搭出一个生产级的 AI 应用，甚至可以完全不写代码。
+</div>
+
+<div class="callout green">
+<b>工厂比喻</b>
+LangChain / LangGraph / LlamaIndex 是<b>零件和工具</b>（你自己组装）；Dify 是一个<b>成品车间</b>：流水线、质检、打包、出货都给你摆好了，你只需按按钮、调参数。同样的产品，自己用零件敲要两个月，上流水线一周就能出货——这是搜索到的真实案例：<b>团队用 LangChain 做了 2 个月的客服助手，用 Dify 1 周达到生产就绪</b>。
+</div>
+
+<h2>1. 它在你学的技术栈里站什么位置（最关键的理解）</h2>
+<div class="diagram">
+<svg viewBox="0 0 900 360" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<text x="30" y="26" font-size="15" font-weight="700" fill="#185fa5">同一个"风控问答 Agent"，两条开发路线</text>
+
+<text x="240" y="52" text-anchor="middle" font-size="13" font-weight="700" fill="#0c447c">路线 A · 代码化（你现在）</text>
+<text x="660" y="52" text-anchor="middle" font-size="13" font-weight="700" fill="#854f0b">路线 B · 平台化（Dify）</text>
+
+<rect x="30" y="64" width="420" height="210" rx="14" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="50" y="90" font-size="13" font-weight="700" fill="#0c447c">risk-agent-demo-v2（你手写的）</text>
+<text x="50" y="114" font-size="12" fill="#185fa5">graph.py 8 节点状态图 …… LangGraph</text>
+<text x="50" y="136" font-size="12" fill="#185fa5">table_index.py 混合检索 …… ChromaDB+bge+BM25</text>
+<text x="50" y="158" font-size="12" fill="#185fa5">prompts.py few-shot …… 手动调</text>
+<text x="50" y="180" font-size="12" fill="#185fa5">sql_safety.py 安全校验 …… 自己写白名单</text>
+<text x="50" y="202" font-size="12" fill="#185fa5">api.py + app.py …… FastAPI + Gradio</text>
+<text x="50" y="224" font-size="12" fill="#185fa5">observability.py …… 自己接 Langfuse</text>
+<text x="50" y="252" font-size="12" fill="#5f5e5a">特点：每一环都可控可调、可进 Eval 量化，但全要自己写</text>
+
+<rect x="470" y="64" width="400" height="210" rx="14" fill="#faf0da" stroke="#ba7517" stroke-width="0.5"/>
+<text x="490" y="90" font-size="13" font-weight="700" fill="#854f0b">Dify 平台（拖拽 + 配置）</text>
+<text x="490" y="114" font-size="12" fill="#854f0b">工作流画布：拖节点连边（分支/循环）</text>
+<text x="490" y="136" font-size="12" fill="#854f0b">知识库：上传文档 → 自动清洗/分段/向量化</text>
+<text x="490" y="158" font-size="12" fill="#854f0b">Prompt IDE：可视化调 prompt + 变量</text>
+<text x="490" y="180" font-size="12" fill="#854f0b">Agent：内置 ReAct / Function Calling 模式</text>
+<text x="490" y="202" font-size="12" fill="#854f0b">一键发布：WebApp / 嵌入 / REST API</text>
+<text x="490" y="224" font-size="12" fill="#854f0b">内置日志 / 标注 / 版本 / 插件市场</text>
+<text x="490" y="252" font-size="12" fill="#5f5e5a">特点：一周上线、非程序员可参与，但深度定制受平台边界限制</text>
+
+<rect x="30" y="296" width="840" height="46" rx="12" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+<text x="50" y="316" font-size="12" font-weight="700" fill="#444441">共同底座：</text>
+<text x="160" y="316" font-size="12" fill="#5f5e5a">DeepSeek / OpenAI / 通义等模型 API + 向量库（ChromaDB/Weaviate/pgvector）+ 你选的外部工具</text>
+<text x="50" y="334" font-size="11" fill="#888780">Dify 本身不提供模型——它只是帮你"接模型 + 编排 + 上线"；下面两层可以完全用 Dify 的，也可以外接</text>
+</svg>
+</div>
+
+<h2>2. Dify 的三层架构（官方分层，好记）</h2>
+<table>
+<tr><th>层</th><th>管什么</th><th>大白话</th></tr>
+<tr><td><b>Dataset 数据集</b></td><td>RAG 引擎：数据导入、清洗、分段、向量化、多路召回、rerank</td><td>图书馆：收书、拆书、上架、找书全包</td></tr>
+<tr><td><b>Model 模型层</b></td><td>接入管理数十种模型（OpenAI/Anthropic/DeepSeek/通义/文心/本地 Ollama…）</td><td>电源插座：什么牌子都能插，还帮你对比效果</td></tr>
+<tr><td><b>App 应用编排层</b></td><td>可视化工作流定义 Agent 行为：节点 = LLM 调用 / 代码 / 知识库检索 / 工具调用</td><td>流水线车间：拖拽组装每个工位</td></tr>
+</table>
+
+<h2>3. 你项目里手写的每一块，在 Dify 里对应什么</h2>
+<table>
+<tr><th>你的项目（代码）</th><th>Dify 对应（配置）</th></tr>
+<tr><td><code>agent/graph.py</code> 8 节点 + 条件边 + Reflexion 循环</td><td>工作流画布：拖节点、连边、设分支；"失败重试"用节点条件分支实现</td></tr>
+<tr><td><code>agent/table_index.py</code> 规则+BM25+向量+RRF</td><td>知识库：自动分段 + 多路召回 + rerank（还带父子块、引用来源）</td></tr>
+<tr><td><code>agent/prompts.py</code> few-shot / 修复 / 偏好抽取</td><td>Prompt IDE：每个节点单独编排 prompt + 变量 + few-shot 示例</td></tr>
+<tr><td><code>agent/memory_store.py</code> + checkpointer 会话记忆</td><td>会话变量 / 记忆功能（对话历史、长期记忆均内置）</td></tr>
+<tr><td><code>agent/semantic_cache.py</code></td><td>平台有缓存机制（也有外部工具可配）</td></tr>
+<tr><td><code>agent/mcp_client.py</code> MCP 工具</td><td>工具节点：内置工具 + 自定义 OpenAPI + <b>MCP 工具接入</b>（Dify 已支持）</td></tr>
+<tr><td><code>api.py</code> FastAPI + 限流 + SSE</td><td>一键发布：WebApp / 嵌入 / REST API（限流、鉴权、日志内置）</td></tr>
+<tr><td><code>app.py</code> Gradio</td><td>平台自带 WebApp 界面（不用写前端）</td></tr>
+<tr><td><code>observability.py</code> Langfuse</td><td>内置日志/标注/分析，也支持接 Langfuse 等外部监控</td></tr>
+<tr><td><code>docs/PROBLEMS_AND_FIXES.md</code> 27 条踩坑记录</td><td>平台帮你绕过了大部分坑（但你也就失去了"踩坑学习"的机会）</td></tr>
+</table>
+
+<h2>4. 白话版：用 / 不用 Dify</h2>
+<div class="callout green">
+<b>用 Dify 的场景</b>：
+<ul>
+<li>要<b>快</b>：公司要做个内部知识问答/客服/流程自动化，一周要上线</li>
+<li>团队<b>不全是程序员</b>：业务同学也能搭知识库、调 prompt、做数据分析</li>
+<li><b>数据敏感</b>：开源 + 私有化部署（Docker Compose / K8s），数据不出域</li>
+<li>要省运维：模型管理、日志、版本、权限都内置</li>
+</ul>
+</div>
+<div class="callout red">
+<b>不用 Dify 的场景（也是你现在在做的）</b>：
+<ul>
+<li>要<b>深度定制</b>：比如你为了 Eval 把表选择精度从 23% 调到 63%——这种逐环节调优在画布上做不动</li>
+<li>要<b>复杂逻辑</b>：Reflexion 的"错误注入重写"、语义缓存的 TTL+阈值策略、MCP 双 server 独立部署——平台边界外</li>
+<li>要<b>学原理</b>：平台把坑都填了，你就学不到为什么有坑。你现在的项目价值就在"全部手写 + 27 条踩坑记录"</li>
+<li>要<b>和现有代码深度集成</b>：你的 Agent 要嵌进自己的系统、走自己的 CI/CD、自己的测试套件</li>
+</ul>
+</div>
+
+<h2>5. 和同类平台的简单对比（选型地图）</h2>
+<table>
+<tr><th>平台</th><th>开源?</th><th>定位</th><th>一句话</th></tr>
+<tr><td><b>Dify</b></td><td>✅ 可私有化</td><td>开源 LLMOps 全能选手</td><td>要自己掌控代码和数据的技术团队首选</td></tr>
+<tr><td><b>扣子 Coze</b></td><td>❌ 托管</td><td>零代码对话机器人</td><td>对新手最友好，字节系生态，即开即用</td></tr>
+<tr><td><b>阿里云百炼</b></td><td>❌ 云服务</td><td>全链路 MaaS</td><td>模型 + 智能体 + 知识库 + 部署一体，阿里云用户方便</td></tr>
+<tr><td><b>腾讯元器</b></td><td>❌ 托管</td><td>微信生态智能体</td><td>公众号/企微场景即插即用</td></tr>
+<tr><td><b>FastGPT</b></td><td>✅ 可私有化</td><td>知识库问答为主</td><td>比 Dify 轻，专注 QA 场景</td></tr>
+</table>
+<p>共同点：都在解决"LLM 应用工程化"的重复劳动；区别在<b>开源程度、可定制深度、生态绑定</b>。Dify 是其中开源路线最主流的一个（GitHub 11.7 万+ star，2025 年中国开源社区明星项目）。</p>
+
+<h2>6. 给你的学习建议（结合你的路线）</h2>
+<p>你正在走"路线 A"——这是对的，因为你要<b>学原理</b>。但建议你在 Harness 阶段结束后，<b>用 Dify 把你这个风控 Agent 重搭一遍</b>：</p>
+<ol>
+<li>你已有的 schema 文档传成知识库，对比你手写 RAG 的检索效果</li>
+<li>把 8 节点流程图拖成画布，对比 Dify 的节点能力和 LangGraph 的差异</li>
+<li>体会"平台替你做了什么、没做什么"——这会让你对手写代码的价值有更清醒的判断</li>
+</ol>
+<div class="callout purple">
+<b>一句话总结</b>
+Dify 是<b>把 LangGraph + LlamaIndex + FastAPI + Langfuse 这些零件，封装成可视化车间</b>的 LLMOps 平台：上手快、上线快、开源可控；代价是深度定制受限。它和你手写的项目不是竞争关系——<b>一个是"用框架学会原理"，一个是"用平台快速交付"</b>，两个都会，才是完整的工程能力。
+</div>
+
+<div class="footer">
+白话讲解 · 2026-08-13 · 关键信息经网络核实（GitHub 星标、MCP 支持、私有化部署、LangChain 2 个月 vs Dify 1 周案例）· 学习参考
+</div>
+</div>
+</body>
+</html>

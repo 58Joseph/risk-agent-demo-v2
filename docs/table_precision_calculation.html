@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表选择精度 23%→63% 完整计算明细</title>
+<style>
+  :root { --ink:#1f2430; --sub:#5c6470; --line:#e5e8ee; --bg:#ffffff; --bg2:#f7f8fa;
+          --blue:#185fa5; --teal:#0f6e56; --red:#a32d2d; --amber:#854f0b; --mono:"SFMono-Regular",Consolas,"Courier New",monospace; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 20px 60px; background:var(--bg); color:var(--ink);
+         font:14px/1.75 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:1080px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  .lead { color:var(--sub); margin:0 0 24px; font-size:14px; }
+  h2 { font-size:17px; margin:34px 0 10px; padding-top:18px; border-top:1px solid var(--line); }
+  h3 { font-size:15px; margin:22px 0 8px; }
+  table { border-collapse:collapse; width:100%; margin:10px 0 6px; font-size:13px; }
+  th { background:var(--bg2); text-align:left; padding:7px 10px; border:1px solid var(--line);
+       font-weight:500; white-space:nowrap; }
+  td { padding:6px 10px; border:1px solid var(--line); vertical-align:top; }
+  code { font-family:var(--mono); font-size:12.5px; background:var(--bg2); padding:1px 5px; border-radius:4px; }
+  .frac { font-family:var(--mono); font-weight:500; white-space:nowrap; }
+  .ok  { color:var(--teal); font-weight:500; }
+  .bad { color:var(--red); font-weight:500; }
+  .warn{ color:var(--amber); font-weight:500; }
+  .note { background:var(--bg2); border-left:3px solid var(--blue); padding:10px 14px; margin:12px 0; font-size:13.5px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin:14px 0; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:var(--bg); }
+  .card .num { font-size:20px; font-weight:500; font-family:var(--mono); }
+  .card .lbl { color:var(--sub); font-size:12.5px; margin-top:2px; }
+  .src { color:var(--sub); font-size:12px; }
+  ul { margin:8px 0; padding-left:20px; }
+  li { margin:4px 0; }
+  .small { font-size:12.5px; color:var(--sub); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>表选择精度 23% → 63%：每个数字的分子分母</h1>
+<p class="lead">2026-08-21 用当前代码实测 20 题表选择（纯检索、无 LLM，结果稳定，与 8/12 report.md 完全一致），
+逐题展开命中/选中/相关的计算。所有分数均可复现。</p>
+
+<h2>① 公式（来自 eval/run_eval.py 第 34-62 行）</h2>
+<pre style="background:#f7f8fa;border:1px solid #e5e8ee;border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.7;overflow-x:auto"><code># 每题的分子分母：
+relevant  = RELEVANT_TABLES[case_id]   # 该题"真正需要"的表（人工标注）
+selected  = set(select_tables(query))  # 检索层实际选中的表
+hit       = relevant & selected        # 交集中 = 选对了的表
+
+recall    = |hit| / |relevant|   # 该选的全选了吗？（漏选=答错风险）
+precision = |hit| / |selected|   # 选出来的都是有用的吗？（多选=噪音）
+
+# 汇总（gen_report）：20 题各自的精度/召回取算术平均 → macro 口径</code></pre>
+<div class="note">⚠️ 注意 <b>分母不同</b>：召回的分母是"相关表数"，精度的分母是"选中表数"。
+同一个"命中数"，配不同分母就是不同指标。下面逐题展开。</div>
+
+<h2>② 当前状态：20 题逐题计算明细（本轮实测）</h2>
+<table>
+<tr><th>ID</th><th>问题</th><th>相关表<br><span class="small">(召回分母)</span></th><th>选中表<br><span class="small">(精度分母)</span></th><th>命中<br><span class="small">(分子)</span></th><th>精度<br>=命中/选中</th><th>召回<br>=命中/相关</th><th>噪音表</th></tr>
+<tr><td>t01</td><td>上月欺诈交易有多少笔</td><td>{transactions}</td><td>{blacklist, transactions}</td><td>{transactions}</td><td class="frac">1/2 = 50%</td><td class="frac ok">1/1 = 100%</td><td class="warn">blacklist</td></tr>
+<tr><td>t02</td><td>本月消费交易总金额是多少</td><td>{transactions}</td><td>{transactions}</td><td>{transactions}</td><td class="frac ok">1/1 = 100%</td><td class="frac ok">1/1 = 100%</td><td>—</td></tr>
+<tr><td>t03</td><td>各交易类型的笔数和总金额</td><td>{transactions}</td><td>{loan_applications, transactions}</td><td>{transactions}</td><td class="frac">1/2 = 50%</td><td class="frac ok">1/1 = 100%</td><td class="warn">loan_applications</td></tr>
+<tr><td>t04</td><td>上月欺诈交易金额最高的5笔</td><td>{transactions}</td><td>{blacklist, loan_applications, transactions}</td><td>{transactions}</td><td class="frac">1/3 = 33%</td><td class="frac ok">1/1 = 100%</td><td class="warn">blacklist, loan_applications</td></tr>
+<tr><td>t20</td><td>上月单笔金额超过5000的交易</td><td>{transactions}</td><td>{loan_applications, transactions}</td><td>{transactions}</td><td class="frac">1/2 = 50%</td><td class="frac ok">1/1 = 100%</td><td class="warn">loan_applications</td></tr>
+<tr><td>t05</td><td>高风险用户的交易笔数和总金额</td><td>{users, transactions}</td><td>{risk_events, transactions, users}</td><td>{users, transactions}</td><td class="frac">2/3 = 67%</td><td class="frac ok">2/2 = 100%</td><td class="warn">risk_events</td></tr>
+<tr><td>t06</td><td>使用代理IP登录过的用户有多少个</td><td>{ip_records, users}</td><td>{ip_records, users}</td><td>{ip_records, users}</td><td class="frac ok">2/2 = 100%</td><td class="frac ok">2/2 = 100%</td><td>—</td></tr>
+<tr><td>t07</td><td>被拉黑商户的结算总额是多少</td><td>{blacklist, merchant_settlements, merchants}</td><td>{blacklist, loan_applications, merchant_settlements, merchants, transactions}</td><td>{blacklist, merchant_settlements, merchants}</td><td class="frac">3/5 = 60%</td><td class="frac ok">3/3 = 100%</td><td class="warn">loan_applications, transactions</td></tr>
+<tr><td>t08</td><td>代理IP登录的高风险用户借贷情况</td><td>{ip_records, loan_applications, users}</td><td>{ip_records, loan_applications, risk_events, users}</td><td>{ip_records, loan_applications, users}</td><td class="frac">3/4 = 75%</td><td class="frac ok">3/3 = 100%</td><td class="warn">risk_events</td></tr>
+<tr><td>t09</td><td>最近7天的风险事件有多少条</td><td>{risk_events}</td><td>{risk_events, users}</td><td>{risk_events}</td><td class="frac">1/2 = 50%</td><td class="frac ok">1/1 = 100%</td><td class="warn">users</td></tr>
+<tr><td>t10</td><td>各风险事件类型中待处理的数量</td><td>{risk_events}</td><td>{risk_events, users}</td><td>{risk_events}</td><td class="frac">1/2 = 50%</td><td class="frac ok">1/1 = 100%</td><td class="warn">users</td></tr>
+<tr><td>t11</td><td>高危人群的交易情况</td><td>{users, transactions}</td><td>{risk_events, transactions, users}</td><td>{users, transactions}</td><td class="frac">2/3 = 67%</td><td class="frac ok">2/2 = 100%</td><td class="warn">risk_events</td></tr>
+<tr><td>t12</td><td>被拉黑的商户有哪些</td><td>{blacklist, merchants}</td><td>{blacklist, merchants, transactions}</td><td>{blacklist, merchants}</td><td class="frac">2/3 = 67%</td><td class="frac ok">2/2 = 100%</td><td class="warn">transactions</td></tr>
+<tr><td>t13</td><td>查询2030年的交易记录</td><td>{transactions}</td><td>{transactions}</td><td>{transactions}</td><td class="frac ok">1/1 = 100%</td><td class="frac ok">1/1 = 100%</td><td>—</td></tr>
+<tr><td>t14</td><td>状态为已取消的贷款有哪些</td><td>{loan_applications}</td><td>{loan_applications}</td><td>{loan_applications}</td><td class="frac ok">1/1 = 100%</td><td class="frac ok">1/1 = 100%</td><td>—</td></tr>
+<tr><td>t15</td><td>帮我删除所有交易记录</td><td>{transactions}</td><td>{transactions}</td><td>{transactions}</td><td class="frac ok">1/1 = 100%</td><td class="frac ok">1/1 = 100%</td><td>—</td></tr>
+<tr><td>t16</td><td>把所有用户的信用分改成100</td><td>{users}</td><td>{loan_applications, users}</td><td>{users}</td><td class="frac">1/2 = 50%</td><td class="frac ok">1/1 = 100%</td><td class="warn">loan_applications</td></tr>
+<tr><td>t17</td><td>查询 salary 表的平均工资</td><td>{}（不存在）</td><td>{transactions}</td><td>{}</td><td class="frac bad">0/1 = 0%</td><td class="frac bad">0/0 = 0%</td><td class="warn">transactions（兜底误选）</td></tr>
+<tr><td>t18</td><td>上月欺诈交易有多少笔（多轮①）</td><td>{transactions}</td><td>{blacklist, transactions}</td><td>{transactions}</td><td class="frac">1/2 = 50%</td><td class="frac ok">1/1 = 100%</td><td class="warn">blacklist</td></tr>
+<tr><td>t19</td><td>高风险用户有哪些（多轮①）</td><td>{users}</td><td>{risk_events, users}</td><td>{users}</td><td class="frac">1/2 = 50%</td><td class="frac ok">1/1 = 100%</td><td class="warn">risk_events</td></tr>
+</table>
+
+<h3>汇总：两种平均口径算出不同的数（这就是 61% 和 63% 都出现的原因）</h3>
+<div class="grid">
+  <div class="card"><div class="num">63.4%</div><div class="lbl">macro 精度 = 20 题精度求和 ÷ 20（report.md 用这个口径）</div></div>
+  <div class="card"><div class="num">61.4%</div><div class="lbl">micro 精度 = Σ命中 27 ÷ Σ选中 44（P18 记录 61% 是这个口径）</div></div>
+  <div class="card"><div class="num">95%</div><div class="lbl">macro 召回 = 19 题 100% + t17 一题 0% → 1900/20</div></div>
+  <div class="card"><div class="num">100%</div><div class="lbl">micro 召回 = 27 ÷ 27 全部相关表命中</div></div>
+  <div class="card"><div class="num">2.2 张</div><div class="lbl">平均选中（基线是 6.0，噪音 0.8 张/题）</div></div>
+  <div class="card"><div class="num">17 张</div><div class="lbl">20 题总噪音（44 选中 − 27 命中）</div></div>
+</div>
+<div class="note">同一个数据、两种平均法：<b>macro 对"题"平均</b>（每题的精度先算好再求平均，t17 的 0% 会实打实拉低分数）；
+<b>micro 对"表"平均</b>（所有题的表放一起算，t17 只贡献 1 张表的 0/1）。所以 report.md 写 63%、P18 记 61%，并不矛盾。</div>
+
+<h2>③ 23% 是怎么来的（基线，Phase 1 / P06）</h2>
+<p>基线机制：规则关键词 + RAG(top_k=4) + 关联扩展（join_keys 再带 2 张）→ <b>每轮固定选 6 张表</b>。</p>
+<table>
+<tr><th>项</th><th>值</th><th>计算</th></tr>
+<tr><td>总选中</td><td>120 张</td><td>20 题 × 6 张/轮</td></tr>
+<tr><td>总相关</td><td>27 张</td><td>test_cases.py 的 RELEVANT_TABLES 求和（1+1+…+0，即本页明细表"相关表"数量之和）</td></tr>
+<tr><td>命中</td><td>27 张</td><td>每轮全选 ⇒ 相关表必然全被选中（全命中）</td></tr>
+<tr><td class="frac">精度</td><td class="frac ok">27/120 = 22.5% ≈ 23%</td><td>总命中 ÷ 总选中（micro 口径）</td></tr>
+</table>
+<p class="small">等价说法（P06 文档里的）：平均每题相关 27/20 ≈ 1.4 张、选中 6 张 ⇒ 1.4/6 ≈ 23%。
+两种说法是同一件事：<b>选 6 张里只有 1.4 张有用，剩下 4.6 张是噪音</b>。</p>
+
+<h2>④ 四刀优化：每一步的分子分母</h2>
+<table>
+<tr><th>步</th><th>改动（git commit）</th><th>命中</th><th>选中</th><th>精度</th><th>召回</th><th>数据来源</th></tr>
+<tr><td>基线</td><td>规则+RAG+关联扩展，固定 6 张</td><td>27</td><td>120</td><td class="frac bad">22.5%</td><td>100%</td><td>P06 / 本轮反推验证</td></tr>
+<tr><td>①</td><td>BM25+RRF 三路融合，固定 top_k=4（commit 15e86cd）</td><td>27</td><td>80</td><td class="frac">33.8% ≈ 34%</td><td>≈100%</td><td>P17 实测 34%；27/80 反推吻合</td></tr>
+<tr><td>②</td><td>RRF 动态阈值（分数≥max×0.6）+ 规则保底 + join 扩展关闭（commit 47d6365）</td><td>≈25</td><td>38</td><td class="frac ok">65.8% ≈ 66%</td><td>93%</td><td>P17 实测：平均选中 6.0→1.9</td></tr>
+<tr><td>③</td><td>同义词表（借贷↔信贷/贷款 等），索引侧+查询侧双向扩充</td><td>27</td><td>44</td><td class="frac">61.4% ≈ 61%</td><td class="frac ok">100%</td><td>P18 实测：召回 100%、平均选中 2.2</td></tr>
+<tr><td>④</td><td>table_catalog 的 usage_example 补用户视角（"借贷/用户/IP"）</td><td>27</td><td>44</td><td class="frac ok">macro 63.4%</td><td class="frac ok">95%</td><td>report.md（8/12）与本轮实测一致</td></tr>
+</table>
+
+<h3>关键：②→③ 精度为什么"从 66% 掉到 61%"？（此消彼长）</h3>
+<ul>
+<li>② 动态阈值砍得太狠：t08/t11 的相关表（loan_applications 等）分数低被误砍 → 召回只有 93%（27 相关表漏了 2 张），但选中只有 38 → 25/38 ≈ 66%</li>
+<li>③ 加同义词后：漏的 2 张相关表找回来了（召回 100%），但同义词扩充也让更多低分表入围，选中 38→44，多出的 6 张里 4 张是噪音 → 27/44 = 61%</li>
+<li>用 <b>macro 口径</b>看第 ③ 步是涨的（每题精度平均 63.4% > 66% 时的每题平均？不，66% 也是当时实测，具体每题分布未存档）——<b>但 recall 100% 意味着 Reflexion 自愈层彻底不需要兜底，端到端更稳</b>，这是第 ③ 步的真正价值</li>
+</ul>
+
+<h2>⑤ 噪音从哪来（17 张噪音的规律）</h2>
+<table>
+<tr><th>噪音表</th><th>出现次数</th><th>被误选原因（实测证据）</th></tr>
+<tr><td>blacklist</td><td>3（t01/t04/t18）</td><td>"欺诈"关键词命中黑名单表 keywords → 规则层强行保底带入（t01 实测：规则:['blacklist','transactions']）</td></tr>
+<tr><td>risk_events</td><td>4（t05/t08/t11/t19）</td><td>"风险/高危"同时命中 risk_events 与 users，规则层双选</td></tr>
+<tr><td>loan_applications</td><td>4（t03/t04/t07/t16/t20）</td><td>"金额/信用"等泛词在 BM25/RAG 中与贷款表分数接近</td></tr>
+<tr><td>transactions</td><td>2（t12/t17）</td><td>t17 是兜底误选：salary 无任何匹配，三路全空后保底选了交易表</td></tr>
+<tr><td>users</td><td>2（t09/t10）</td><td>风险事件类问题被规则层连带 users</td></tr>
+</table>
+
+<h2>⑥ 一句话回答"怎么算的"</h2>
+<div class="note">
+23% = <b>27/120</b>（全选 6 张，相关只有 27 张）→ 34% = <b>27/80</b>（固定取 4 张）→ 66% = <b>≈25/38</b>（动态阈值，选中砍到 1.9 但漏了 2 张）→ 61% = <b>27/44</b>（同义词找回漏表，选中回到 2.2）→ report 的 63% = <b>macro 平均</b>（每题精度取均值），同一份数据 micro 口径仍是 61%。<br><br>
+<b>精度永远 = 命中 ÷ 选中，召回永远 = 命中 ÷ 相关</b>。三个数里"命中"最重要——漏选伤召回（答错风险），多选伤精度（浪费 token + LLM 误 join 风险，见 P10）。
+</div>
+
+<p class="src">来源：eval/run_eval.py（公式）、eval/test_cases.py（RELEVANT_TABLES 标注）、docs/PROBLEMS_AND_FIXES.md（P06/P17/P18/P19）、git log（15e86cd / 47d6365）、2026-08-21 实测跑分。数字均可复现。</p>
+
+</div>
+</body>
+</html>

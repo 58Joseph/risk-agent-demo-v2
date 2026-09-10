@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docker 在 risk-agent-demo-v2 中的作用与使用详解</title>
+<style>
+  :root {
+    --bg: #ffffff; --surface: #f7f8fa; --border: #e3e6ea;
+    --text: #1f2329; --muted: #646a73; --blue: #185fa5; --blue-bg: #e6f1fb;
+    --amber: #854f0b; --amber-bg: #faf0da; --green: #3b6d11; --green-bg: #eaf3de;
+    --red: #a32d2d; --red-bg: #fcebeb; --code-bg: #f4f5f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); line-height: 1.75; padding: 32px 20px 60px; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 26px; font-weight: 600; margin-bottom: 6px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+  h2 { font-size: 20px; font-weight: 600; margin: 40px 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--blue-bg); }
+  h3 { font-size: 16px; font-weight: 600; margin: 22px 0 10px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 10px 0 10px 22px; }
+  li { margin: 5px 0; }
+  code { background: var(--code-bg); border-radius: 4px; padding: 1px 6px; font-family: Consolas, "Courier New", monospace; font-size: 13px; color: #b0281a; }
+  pre { background: #1e2430; color: #e6e9ef; border-radius: 10px; padding: 16px 18px; overflow-x: auto; font-size: 13px; line-height: 1.6; margin: 12px 0; font-family: Consolas, "Courier New", monospace; }
+  pre code { background: none; color: inherit; padding: 0; }
+  .kbd { display: inline-block; background: var(--surface); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 0 7px; font-size: 12px; font-family: Consolas, monospace; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--surface); font-weight: 600; white-space: nowrap; }
+  tr:nth-child(even) td { background: #fbfcfd; }
+  .callout { border-radius: 10px; padding: 14px 18px; margin: 14px 0; font-size: 14px; }
+  .callout.blue { background: var(--blue-bg); border-left: 4px solid var(--blue); }
+  .callout.amber { background: var(--amber-bg); border-left: 4px solid #ba7517; }
+  .callout.green { background: var(--green-bg); border-left: 4px solid var(--green); }
+  .callout.red { background: var(--red-bg); border-left: 4px solid var(--red); }
+  .callout b { display: block; margin-bottom: 4px; }
+  .diagram { background: #fbfcfe; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin: 18px 0; overflow-x: auto; }
+  .diagram svg { display: block; min-width: 760px; }
+  .tag { display: inline-block; font-size: 12px; border-radius: 5px; padding: 0 8px; margin-right: 6px; font-weight: 600; }
+  .tag.good { background: var(--green-bg); color: var(--green); }
+  .tag.bad { background: var(--red-bg); color: var(--red); }
+  .tag.warn { background: var(--amber-bg); color: var(--amber); }
+  .tag.info { background: var(--blue-bg); color: var(--blue); }
+  .footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Docker 在 risk-agent-demo-v2 中的作用与使用详解</h1>
+<div class="sub">项目：风控数据分析 Agent V2（LangGraph + MCP）· 文件：docker-compose.yml / Dockerfile / .dockerignore</div>
+
+<div class="callout blue">
+<b>一句话结论</b>
+Docker 在这个项目里扮演 <b>「环境快照 + 一键编排」</b>：<code>docker-compose.yml</code> 把 3 个服务（MySQL 数据层 + FastAPI 后端 + Gradio 前端）打包成可复现的运行环境，让任何人 <code>docker compose up</code> 一条命令就能把整个 Agent 跑起来，不必手动装 MySQL、配 Python 依赖。但要注意：<b>ChromaDB 向量库、checkpointer 会话记忆、长期偏好 Store、语义缓存这 4 类本地文件都没有挂载进容器</b>，容器模式下它们是不持久化的（详见文末"6 个坑"）。
+</div>
+
+<h2>一、Docker 在项目中解决什么问题</h2>
+<p>这个 Agent 的真实依赖有 5 类，其中 4 类是"本地环境"的活：</p>
+<table>
+<tr><th>依赖</th><th>性质</th><th>Docker 是否覆盖</th></tr>
+<tr><td>MySQL 8.0（10 张风控业务表 + table_catalog 元数据）</td><td>本地数据库</td><td><span class="tag good">是</span> mysql 服务 + 数据卷</td></tr>
+<tr><td>Python 依赖（langgraph / chromadb / fastapi / gradio 等）</td><td>本地环境</td><td><span class="tag good">是</span> Dockerfile 固化</td></tr>
+<tr><td>ChromaDB 向量库（bge-small-zh 表结构索引）</td><td>本地持久化目录 <code>chroma_db/</code></td><td><span class="tag bad">否</span> 被 .dockerignore 排除，未挂卷</td></tr>
+<tr><td>checkpoints.db / memory_store.db / semantic_cache.json</td><td>本地文件</td><td><span class="tag bad">否</span> 未挂卷，容器重建即丢</td></tr>
+<tr><td>DeepSeek API / Langfuse / hf-mirror</td><td>外部服务</td><td><span class="tag warn">部分</span> 通过环境变量传 Key，运行时出网访问</td></tr>
+</table>
+
+<p><b>Docker 的核心价值</b>（相对本地 <code>.venv</code> + 手动装 MySQL）：</p>
+<ol>
+<li><b>零配置复现</b>：MySQL 不必手动安装，<code>mysql:8.0</code> 官方镜像一键起，还自动带上 <code>utf8mb4</code> 字符集（中文数据必需）。</li>
+<li><b>依赖固化</b>：Dockerfile 把 requirements.txt 装进镜像层，Python 版本（3.13-slim）、依赖版本、环境变量（HF_ENDPOINT 镜像）全部锁定，不存在"我机器能跑你机器跑不了"。</li>
+<li><b>服务编排 + 网络互通</b>：compose 自动建内部网络，容器之间用<b>服务名</b>互相访问（<code>MYSQL_HOST=mysql</code>、<code>API_URL=http://agent-api:8000</code>），不需要知道宿主机 IP。</li>
+<li><b>一键启停</b>：<code>up -d</code> 起全部、<code>down</code> 停全部，数据库数据靠命名卷 <code>mysql_data</code> 持久化，删容器不删数据。</li>
+</ol>
+
+<h2>二、容器拓扑（三服务 + 一卷 + 未容器化区域）</h2>
+<div class="diagram">
+<svg viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<text x="30" y="28" font-size="15" font-weight="600" fill="#185fa5">docker compose · 三服务拓扑（agent-api / agent-ui 为同一镜像 build: .）</text>
+
+<rect x="30" y="52" width="840" height="400" rx="20" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+<text x="50" y="74" font-size="12" fill="#5f5e5a">宿主机环境 · docker compose up -d --build</text>
+
+<rect x="60" y="96" width="220" height="76" rx="10" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="170" y="120" text-anchor="middle" font-size="14" font-weight="600" fill="#0c447c">mysql:8.0</text>
+<text x="170" y="140" text-anchor="middle" font-size="12" fill="#185fa5">数据层 · 端口 3306</text>
+<text x="170" y="158" text-anchor="middle" font-size="11" fill="#5f5e5a">utf8mb4 · 建库 risk_agent</text>
+
+<rect x="360" y="96" width="220" height="76" rx="10" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="470" y="120" text-anchor="middle" font-size="14" font-weight="600" fill="#0c447c">agent-api</text>
+<text x="470" y="140" text-anchor="middle" font-size="12" fill="#185fa5">FastAPI + LangGraph · 8000</text>
+<text x="470" y="158" text-anchor="middle" font-size="11" fill="#5f5e5a">CMD python api.py</text>
+
+<rect x="660" y="96" width="190" height="76" rx="10" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="755" y="120" text-anchor="middle" font-size="14" font-weight="600" fill="#0c447c">agent-ui</text>
+<text x="755" y="140" text-anchor="middle" font-size="12" fill="#185fa5">Gradio · 7860</text>
+<text x="755" y="158" text-anchor="middle" font-size="11" fill="#5f5e5a">command 覆盖为 python app.py</text>
+
+<line x1="284" y1="134" x2="356" y2="134" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="320" y="126" text-anchor="middle" font-size="11" fill="#444441">MYSQL_HOST=mysql</text>
+<line x1="584" y1="134" x2="656" y2="134" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="620" y="126" text-anchor="middle" font-size="11" fill="#444441">API_URL=http://agent-api:8000</text>
+
+<line x1="170" y1="172" x2="170" y2="200" stroke="#5f5e5a" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#ar)"/>
+<rect x="60" y="200" width="220" height="48" rx="8" fill="#faf0da" stroke="#ba7517" stroke-width="0.5"/>
+<text x="170" y="218" text-anchor="middle" font-size="12" font-weight="600" fill="#854f0b">volume mysql_data</text>
+<text x="170" y="235" text-anchor="middle" font-size="11" fill="#854f0b">/var/lib/mysql · 重建容器不丢数据</text>
+
+<rect x="360" y="200" width="220" height="76" rx="8" fill="none" stroke="#ba7517" stroke-width="0.5" stroke-dasharray="5 3"/>
+<text x="470" y="222" text-anchor="middle" font-size="12" font-weight="600" fill="#854f0b">本地文件 · 未挂载进容器</text>
+<text x="470" y="240" text-anchor="middle" font-size="11" fill="#854f0b">chroma_db / checkpoints.db</text>
+<text x="470" y="256" text-anchor="middle" font-size="11" fill="#854f0b">memory_store.db / semantic_cache.json</text>
+
+<rect x="660" y="200" width="190" height="76" rx="8" fill="none" stroke="#ba7517" stroke-width="0.5" stroke-dasharray="5 3"/>
+<text x="755" y="224" text-anchor="middle" font-size="12" font-weight="600" fill="#854f0b">MCP 双 server</text>
+<text x="755" y="242" text-anchor="middle" font-size="11" fill="#854f0b">metadata_server / sql_server</text>
+<text x="755" y="258" text-anchor="middle" font-size="11" fill="#854f0b">未纳入 compose</text>
+
+<text x="50" y="310" font-size="12" fill="#5f5e5a">外部服务（agent-api 容器运行时出网访问）</text>
+<rect x="60" y="322" width="220" height="56" rx="8" fill="#ffffff" stroke="#888780" stroke-width="0.5"/>
+<text x="170" y="344" text-anchor="middle" font-size="12" font-weight="600" fill="#444441">DeepSeek API</text>
+<text x="170" y="362" text-anchor="middle" font-size="11" fill="#5f5e5a">LLM 调用 · 需 DEEPSEEK_API_KEY</text>
+<rect x="360" y="322" width="220" height="56" rx="8" fill="#ffffff" stroke="#888780" stroke-width="0.5"/>
+<text x="470" y="344" text-anchor="middle" font-size="12" font-weight="600" fill="#444441">hf-mirror.com</text>
+<text x="470" y="362" text-anchor="middle" font-size="11" fill="#5f5e5a">容器内首次加载 bge 模型时下载</text>
+<rect x="660" y="322" width="190" height="56" rx="8" fill="#ffffff" stroke="#888780" stroke-width="0.5"/>
+<text x="755" y="344" text-anchor="middle" font-size="12" font-weight="600" fill="#444441">Langfuse</text>
+<text x="755" y="362" text-anchor="middle" font-size="11" fill="#5f5e5a">可观测（配置了 Key 才启用）</text>
+
+<line x1="470" y1="172" x2="470" y2="318" stroke="#5f5e5a" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#ar)"/>
+<text x="482" y="250" font-size="11" fill="#444441">出网</text>
+</svg>
+</div>
+
+<h2>三、docker-compose.yml 逐服务拆解</h2>
+
+<h3>1. mysql —— 数据层（唯一用官方镜像的服务）</h3>
+<pre><code>mysql:
+  image: mysql:8.0                        # 官方镜像，不用自己 build
+  environment:
+    MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-root123}   # 从 .env 读，缺省 root123
+    MYSQL_DATABASE: risk_agent            # 容器首次启动自动建库
+  ports: ["3306:3306"]                    # 宿主机 3306 映射（本机 Navicat 也能连）
+  volumes: [mysql_data:/var/lib/mysql]    # 命名卷：数据持久化的关键
+  command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci</code></pre>
+<ul>
+<li><code>${MYSQL_PASSWORD:-root123}</code>：compose 支持 <b>.env 变量插值</b>，格式是 <code>${VAR:-缺省值}</code>，.env 里没配就用缺省。</li>
+<li><code>MYSQL_DATABASE</code> 只负责<b>建库</b>，不建表——表结构要靠后面的初始化命令（见第五节）。</li>
+<li><code>mysql_data</code> 是命名卷，存在宿主机 Docker 管理区，<code>docker compose down</code> 不会删（除非加 <code>-v</code>）。</li>
+</ul>
+
+<h3>2. agent-api —— 后端（用 Dockerfile 构建）</h3>
+<pre><code>agent-api:
+  build: .                               # 用根目录 Dockerfile 构建镜像
+  ports: ["8000:8000"]
+  environment:
+    - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}       # 必须从 .env 提供，否则为空
+    - MYSQL_HOST=mysql                    # 容器内用服务名，不是 localhost！
+    - MYSQL_PASSWORD=${MYSQL_PASSWORD:-root123}
+    - HF_ENDPOINT=https://hf-mirror.com  # 模型下载走国内镜像
+  depends_on: [mysql]                     # 仅保证"启动顺序"，不是健康检查</code></pre>
+<ul>
+<li>关键差异：<b>容器内 <code>MYSQL_HOST=mysql</code></b>（服务名），因为容器内没有 localhost 上的 MySQL——这是容器化后最容易踩的坑。</li>
+<li><code>depends_on</code> 只保证 MySQL <b>容器先启动</b>，不保证 MySQL <b>ready</b>。好在连接池是懒初始化的（首次查询才建连），所以一般问题不大。</li>
+</ul>
+
+<h3>3. agent-ui —— 前端（同一镜像，只换启动命令）</h3>
+<pre><code>agent-ui:
+  build: .                               # 同一个镜像
+  ports: ["7860:7860"]
+  command: python app.py                 # 覆盖 Dockerfile 的 CMD，启动 Gradio
+  environment:
+    - API_URL=http://agent-api:8000/api/agent/query   # 前端调后端，走服务名
+  depends_on: [agent-api]</code></pre>
+<ul>
+<li>一个镜像两用：Dockerfile 默认 <code>CMD ["python", "api.py"]</code>，UI 容器用 <code>command:</code> 覆盖成 <code>app.py</code>。</li>
+<li>为什么不能只跑一个容器？因为 api 和 ui 是<b>两个独立进程</b>（uvicorn + gradio），各自占用不同端口，拆成两个容器便于独立重启、独立扩容。</li>
+</ul>
+
+<h2>四、Dockerfile 解读（为什么这么写）</h2>
+<pre><code>FROM python:3.13-slim                                  # ① 最小 Python 基础镜像
+
+WORKDIR /app
+
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends \
+    build-essential \                                   # ② 编译依赖（chromadb 等需要）
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .                                # ③ 先复制依赖清单
+RUN pip install --no-cache-dir -r requirements.txt     # ④ 装依赖 —— 这一步被 Docker 层缓存
+
+ENV HF_ENDPOINT=https://hf-mirror.com                  # ⑤ 国内镜像，bge 模型下载用
+
+COPY . .                                               # ⑥ 最后复制代码
+
+EXPOSE 8000 7860
+CMD ["python", "api.py"]                               # ⑦ 默认启动 FastAPI</code></pre>
+<div class="callout green">
+<b>Dockerfile 的经典优化：依赖层缓存</b>
+把 <code>COPY requirements.txt</code> + <code>pip install</code> 放在 <code>COPY . .</code> <b>之前</b>。这样只改代码不依赖时，重新 build 会直接复用"装依赖"那一层镜像缓存，秒级完成；如果顺序反了，每次改一行代码都要重新 pip install 全量依赖。
+</div>
+<p>配合 <code>.dockerignore</code>（排除 <code>.venv/ chroma_db/ *.db .env agent.log</code> 等）：镜像体积小（不带几十 GB 的 venv 和模型库），且 <b>API Key 不会被打进镜像</b>——.env 是构建上下文之外的文件，由 compose 在运行时注入环境变量。</p>
+
+<h2>五、具体怎么用（完整流程）</h2>
+
+<h3>前置：准备 .env</h3>
+<pre><code># 项目根目录 .env（compose 自动读取，用于 ${VAR} 插值）
+DEEPSEEK_API_KEY=sk-你的key
+MYSQL_PASSWORD=你的密码          # 不写则缺省 root123</code></pre>
+
+<h3>步骤 1：构建 + 启动</h3>
+<pre><code>docker compose up -d --build</code></pre>
+<p>输出里能看到三个容器：<code>risk-agent-mysql</code>、<code>risk-agent-api</code>、<code>risk-agent-ui</code>。此时 MySQL 已建库，但<b>还没有表</b>。</p>
+
+<h3>步骤 2：初始化数据（compose 不会自动做！）</h3>
+<pre><code># 进 api 容器依次执行：建表+造数 → 向量化表结构到 ChromaDB
+docker compose exec agent-api python -m data.generate_data
+docker compose exec agent-api python -m agent.table_index</code></pre>
+<div class="callout amber">
+<b>最容易漏的一步</b>
+README 的本地流程里有这两条初始化命令，但 compose 文件<b>没有任何 init 钩子</b>（没有 init 容器、没有 entrypoint 脚本、mysql 也没挂 init.sql）。直接 <code>up</code> 后就去访问界面，会得到"表不存在"错误。正确顺序是：<code>up</code> → 等 MySQL ready → exec 跑两条初始化 → 再访问 http://127.0.0.1:7860。
+</div>
+
+<h3>步骤 3：验证 + 访问</h3>
+<pre><code>docker compose ps                  # 三个服务都 Up 且健康
+# 后端 Swagger: http://127.0.0.1:8000/docs
+# 前端界面:    http://127.0.0.1:7860
+# 健康检查:    curl http://127.0.0.1:8000/health</code></pre>
+
+<h3>步骤 4：日常运维命令</h3>
+<table>
+<tr><th>命令</th><th>作用</th></tr>
+<tr><td><code>docker compose logs -f agent-api</code></td><td>看后端日志（等价于本地 agent.log）</td></tr>
+<tr><td><code>docker compose restart agent-api</code></td><td>只重启后端（改代码后重建镜像才生效）</td></tr>
+<tr><td><code>docker compose up -d --build</code></td><td>代码改动后重建镜像并滚动更新</td></tr>
+<tr><td><code>docker compose down</code></td><td>停服务，<b>保留 mysql_data 卷</b></td></tr>
+<tr><td><code>docker compose down -v</code></td><td>停服务 <b>并删除数据卷</b>（数据库清空，慎用）</td></tr>
+</table>
+
+<h2>六、容器模式 vs 本地直连模式（同一个 Agent 的两条运行路径）</h2>
+<table>
+<tr><th>维度</th><th>本地（README 默认）</th><th>Docker（compose）</th></tr>
+<tr><td>MySQL</td><td>手动安装，连接 <code>localhost:3306</code></td><td>容器内 <code>mysql:8.0</code>，连接 <code>mysql:3306</code>（服务名）</td></tr>
+<tr><td>MCP 工具模式</td><td>可开 <code>USE_MCP_TOOLS=true</code> 走双 MCP server</td><td><b>没容器化 MCP server</b>，实际跑的是直连内部函数模式</td></tr>
+<tr><td>ChromaDB 向量库</td><td><code>chroma_db/</code> 目录持久</td><td>镜像内一份空库（.dockerignore 排除了），且不挂卷</td></tr>
+<tr><td>会话/偏好记忆</td><td>checkpoints.db / memory_store.db 持久</td><td>容器内临时文件，<code>down</code> 后丢失</td></tr>
+<tr><td>语义缓存</td><td>semantic_cache.json 持久</td><td>同上，丢失</td></tr>
+<tr><td>日志</td><td>agent.log 落盘</td><td>stdout → <code>docker compose logs</code></td></tr>
+</table>
+<p>所以 Docker 版适合<b>演示/交付一个可复现环境</b>；本地版适合<b>开发迭代</b>（记忆、缓存、MCP 全部可持久可调试）。两者共用同一套代码与配置（settings 全部从环境变量读），这正是 12-factor 配置解耦的体现。</p>
+
+<h2>七、我审查代码后发现的 6 个问题（面试可讲）</h2>
+
+<div class="callout red">
+<b>1. 没有初始化钩子 —— 首次 up 后表不存在</b>
+compose 里 mysql 只建库不建表，也没有 init 容器/entrypoint 执行 <code>generate_data</code> 和 <code>table_index</code>。新用户按 README 的 Quick Start 走容器路径会直接踩空。<br>
+<b>建议</b>：加一个 <code>init</code> 一次性服务（<code>depends_on: mysql</code>，跑完即退），或用 mysql 官方 <code>/docker-entrypoint-initdb.d</code> 挂 SQL 脚本。
+</div>
+
+<div class="callout red">
+<b>2. 四类本地文件不持久化 —— 与"重启不丢"宣传矛盾</b>
+README 核心卖点之一是 checkpointer "SQLite 持久化，服务重启不丢"。但 compose 里 <code>checkpoints.db / memory_store.db / semantic_cache.json / chroma_db</code> 全都<b>没挂卷</b>，容器重建即丢。这个卖点在 Docker 模式下不成立。<br>
+<b>建议</b>：加一个 <code>volumes: [app_data:/app/...]</code> 挂载这几个路径（或至少挂 <code>/app</code> 下的数据目录）。
+</div>
+
+<div class="callout amber">
+<b>3. depends_on 不是健康检查</b>
+api 容器可能在 MySQL 未 ready 时启动。当前靠连接池懒初始化侥幸躲过，但首次查询仍可能撞上 MySQL 还在初始化。<br>
+<b>建议</b>：给 mysql 加 <code>healthcheck: mysqladmin ping</code>，api 用 <code>depends_on: {mysql: {condition: service_healthy}}</code>。
+</div>
+
+<div class="callout amber">
+<b>4. MCP 双 server 未容器化 —— 架构卖点在容器里隐身</b>
+项目的差异化亮点是 MCP 工具解耦，但 compose 里没有 metadata/sql 两个 server 的服务定义，容器版实际跑的是 <code>use_mcp_tools=false</code> 直连模式。演示时如果讲"MCP 架构"，却用容器跑，对不上。<br>
+<b>建议</b>：compose 加 <code>metadata-server</code>、<code>sql-server</code> 两个服务（<code>command: python mcp_server/xxx.py --http</code>），api 设 <code>USE_MCP_TOOLS=true</code>。
+</div>
+
+<div class="callout amber">
+<b>5. bge 模型在容器里无本地缓存，首次加载慢</b>
+宿主机跑时 <code>_find_local_model_path()</code> 会命中 HuggingFace 缓存（离线秒加载）；容器里没缓存，回退在线从 hf-mirror 下载（约百 MB 级），首次表选择/缓存计算会卡十几秒到几分钟。<br>
+<b>建议</b>：挂载 <code>~/.cache/huggingface</code> 卷，或 build 时把模型打进镜像。
+</div>
+
+<div class="callout amber">
+<b>6. 安全小项：3306 直接暴露 + 缺省弱密码</b>
+<code>ports: ["3306:3306"]</code> 把 MySQL 暴露到宿主机所有网卡，且 <code>${MYSQL_PASSWORD:-root123}</code> 缺省是弱密码。单机 demo 没问题，但部署到公网机器有风险。<br>
+<b>建议</b>：只在需要本机连库时映射 <code>127.0.0.1:3306:3306</code>，并强制要求 .env 提供强密码。
+</div>
+
+<h2>八、总结</h2>
+<p><b>Docker 在这个项目里 = 可复现的环境快照 + 三服务编排器</b>。它解决的是"交付给别人能跑起来"的问题（MySQL 免装、依赖锁定、一键起停），但<b>没有覆盖 Agent 的"状态"层</b>——向量库、会话记忆、偏好、缓存这些数据文件都游离在容器之外。理解这条边界很重要：<b>容器化解决"运行环境"，不解决"数据持久化"</b>，后者要靠 volume 挂载补齐。</p>
+
+<div class="footer">
+生成于 2026-08-13 · 基于项目内 docker-compose.yml / Dockerfile / .dockerignore / config.py 逐行对照 · 仅供学习参考
+</div>
+</div>
+</body>
+</html>

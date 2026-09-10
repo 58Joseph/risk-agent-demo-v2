@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表选择保姆级教程：从零看懂 规则+BM25+向量+RRF</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#646a73;
+    --line:#e5e6eb; --brand:#2563eb; --brand-bg:#eef4ff;
+    --green:#16a34a; --green-bg:#ecfdf3;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --red:#dc2626; --red-bg:#fef2f2;
+    --purple:#7c3aed; --purple-bg:#f5f3ff;
+    --teal:#0d9488; --teal-bg:#f0fdfa;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif; line-height:1.8; padding:32px 16px;}
+  .wrap{max-width:1000px; margin:0 auto;}
+  .hero{background:linear-gradient(135deg,#0c447c,#7c3aed); color:#fff; border-radius:16px; padding:36px 40px; margin-bottom:26px;}
+  .hero h1{font-size:25px; font-weight:700; margin-bottom:10px;}
+  .hero p{opacity:.94; font-size:14.5px;}
+  .hero .tag{display:inline-block; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:20px; padding:2px 12px; font-size:12.5px; margin-top:12px; margin-right:8px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:26px 30px; margin-bottom:20px;}
+  .card h2{font-size:19px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:10px;}
+  .card h2 .no{background:var(--brand); color:#fff; width:28px; height:28px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;}
+  .card h3{font-size:15.5px; margin:22px 0 8px; color:var(--brand);}
+  .card h4{font-size:14px; margin:16px 0 6px; color:#444441;}
+  .card .lead{color:var(--sub); font-size:14px; margin-bottom:12px;}
+  code{background:#f0f1f3; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-family:Consolas,Monaco,monospace; font-size:12.5px; color:#c2410c;}
+  pre{background:#0f172a; color:#e2e8f0; border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:12.5px; line-height:1.65; margin:10px 0;}
+  pre code{background:none; border:none; color:inherit; padding:0;}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:13px;}
+  th{background:#f2f4f7; text-align:left; padding:8px 12px; border:1px solid var(--line); font-weight:600;}
+  td{padding:8px 12px; border:1px solid var(--line); vertical-align:top;}
+  tr:hover td{background:#fafbfc;}
+  .math{background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 18px; font-family:Consolas,Monaco,monospace; font-size:13.5px; margin:10px 0; line-height:2;}
+  .math .hl{color:var(--red); font-weight:700;}
+  .math .hl2{color:var(--green); font-weight:700;}
+  .tip{background:var(--amber-bg); border:1px solid #fde68a; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .tip strong{color:var(--amber);}
+  .ok{background:var(--green-bg); border:1px solid #bbe6c5; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .ok strong{color:var(--green);}
+  .warn{background:var(--red-bg); border:1px solid #f3c1c1; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .warn strong{color:var(--red);}
+  .step-box{border:1px solid var(--line); border-left:5px solid var(--brand); border-radius:8px; padding:14px 18px; margin:14px 0; background:#fcfcfd;}
+  .step-box .io{font-size:13px; color:var(--sub); margin-top:6px;}
+  .step-box .io b{color:var(--ink);}
+  .pill{display:inline-block; border-radius:20px; padding:1px 10px; font-size:12px; font-weight:600; white-space:nowrap;}
+  .p-blue{background:var(--brand-bg); color:var(--brand);}
+  .p-green{background:var(--green-bg); color:var(--green);}
+  .p-amber{background:var(--amber-bg); color:var(--amber);}
+  .p-red{background:var(--red-bg); color:var(--red);}
+  .p-purple{background:var(--purple-bg); color:var(--purple);}
+  .p-teal{background:var(--teal-bg); color:var(--teal);}
+  .flow{background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; overflow-x:auto;}
+  .footer{color:var(--sub); font-size:12.5px; text-align:center; margin-top:24px;}
+  .toc{background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:16px 22px; font-size:13.5px; margin:14px 0;}
+  .toc b{color:var(--brand);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <h1>🎓 表选择保姆级教程：从零看懂「规则 + BM25 + 向量 + RRF」</h1>
+    <p>这篇教程假设你什么都不懂。每个术语先讲人话、给比喻，再用你项目里的<b>真实数据</b>把每一步的算术手把手算一遍。学完你就能完全复述：一个问题进来，程序到底做了什么。</p>
+    <div>
+      <span class="tag">零基础友好</span>
+      <span class="tag">每步都有输入→动作→输出</span>
+      <span class="tag">RRF 手算演示</span>
+      <span class="tag">真实运行数字</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="no">目</span>目录：这篇教程怎么读</h2>
+    <div class="toc">
+      <b>第 1 节</b> 三个必须懂的小知识（5 分钟热身）<br>
+      <b>第 2 节</b> 全流程总览：一个问题要走 8 步<br>
+      <b>第 3~8 节</b> 每一步「输入 → 具体动作 → 输出」逐步拆解<br>
+      <b>第 9 节</b> RRF 专场：前三怎么定、分数怎么翻倍（手把手算）<br>
+      <b>第 10 节</b> 完整例子回放：一道题从问到答的全部中间结果<br>
+      <b>第 11 节</b> 常见疑问 FAQ<br>
+      <b>第 12 节</b> 自测题（检验你真懂了）
+    </div>
+    <p class="lead">建议顺序：先读第 1 节热身，然后带着"每步的输入是什么、输出是什么"这个问题读 3~8 节，最后重点啃第 9 节 RRF（这是你最想弄懂的部分）。</p>
+  </div>
+
+  <!-- ============ 1. 热身 ============ -->
+  <div class="card">
+    <h2><span class="no">1</span>三个必须懂的小知识（5 分钟热身）</h2>
+
+    <h3>1.1 什么是"表选择"？—— 图书馆找书的目录检索</h3>
+    <p style="font-size:14px;">你的项目里有 10 张业务表（用户表、交易表、黑名单表……）。用户问一句话，比如"被拉黑的商户结算金额"——程序要先判断：<b>这个问题要查哪几张表？</b>这个过程叫"表选择"。就像去图书馆：你不知道书在哪个书架，先查目录卡片，找到"可能在 A 区、B 区"，再去书架取书。选错书架，书就找不到（SQL 写错表名直接报错）。</p>
+
+    <h3>1.2 什么是"分词"？—— 把一句中文切成词</h3>
+    <p style="font-size:14px;">"被拉黑的商户结算金额"这句话，程序不认识，需要切成一个个词：<code>被 / 拉黑 / 的 / 商户 / 结算 / 金额</code>。这用的是 <b>jieba</b> 库（中文分词工具）。为什么要切？因为后面比对的单位是"词"，不是整句话。注意：jieba 可能把"拉黑"切成"拉"和"黑"两个字（你的程序里就是这么切的，没关系，后面会说）。</p>
+
+    <h3>1.3 什么是"打分排序"？—— 考试排名</h3>
+    <p style="font-size:14px;">程序给 10 张表各打一个分数（谁跟问题更相关谁分高），然后按分数从高到低排名。这跟考试排名一模一样：分数 → 名次。后面 BM25 打分、RRF 投票，核心都是"排名"这件事。</p>
+
+    <div class="tip"><strong>记一个设定：</strong>程序里数名次是从 <b>0</b> 开始数的（程序员习惯）。"第 0 名" = 我们说的"第一名"，"第 1 名" = 第二名。别被这个绕晕，后面一直用这个编号。</div>
+  </div>
+
+  <!-- ============ 2. 总览 ============ -->
+  <div class="card">
+    <h2><span class="no">2</span>全流程总览：一个问题要走 8 步</h2>
+    <p class="lead">从用户点下"发送"到程序选出表，一共 8 步。先看骨架，再逐步填肉。</p>
+    <div class="flow">
+      <svg viewBox="0 0 680 700" width="100%" role="img" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, sans-serif">
+        <title>表选择 8 步流程</title>
+        <desc>查地图→规则层→BM25→向量→RRF→动态阈值→合并→取schema</desc>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <g font-size="14" font-weight="500" text-anchor="middle">
+          <rect x="190" y="30" width="300" height="46" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="340" y="53" fill="#0C447C" dominant-baseline="central">用户问题（一句话）</text>
+        </g>
+        <line x1="340" y1="76" x2="340" y2="100" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <g font-size="13" font-weight="500" text-anchor="middle">
+          <rect x="140" y="104" width="400" height="46" rx="8" fill="#F8F8F6" stroke="#5F5E5A" stroke-width="0.5"/>
+          <text x="340" y="120" fill="#444441" dominant-baseline="central">第 0 步：读"地图" table_catalog（10 张表的元数据）</text>
+          <text x="340" y="138" font-size="11.5" font-weight="400" fill="#888780" dominant-baseline="central">只做一次，结果缓存复用</text>
+        </g>
+        <line x1="340" y1="150" x2="340" y2="178" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <g font-size="12.5" text-anchor="middle">
+          <rect x="30" y="182" width="195" height="72" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="127" y="204" fill="#0C447C" font-weight="500" font-size="13.5" dominant-baseline="central">第 1 步 规则层</text>
+          <text x="127" y="224" font-size="11" fill="#185FA5" dominant-baseline="central">分词→扩同义词→查字典</text>
+          <text x="127" y="240" font-size="11" fill="#185FA5" dominant-baseline="central">产出：命中表名单（保底）</text>
+          <rect x="242" y="182" width="195" height="72" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+          <text x="340" y="204" fill="#04342C" font-weight="500" font-size="13.5" dominant-baseline="central">第 2 步 BM25</text>
+          <text x="340" y="224" font-size="11" fill="#0F6E56" dominant-baseline="central">10 张表各打词法分→取前 3</text>
+          <text x="340" y="240" font-size="11" fill="#0F6E56" dominant-baseline="central">产出：前 3 名单</text>
+          <rect x="454" y="182" width="195" height="72" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+          <text x="552" y="204" fill="#26215C" font-weight="500" font-size="13.5" dominant-baseline="central">第 3 步 向量</text>
+          <text x="552" y="224" font-size="11" fill="#534AB7" dominant-baseline="central">10 张表算语义距离→取前 3</text>
+          <text x="552" y="240" font-size="11" fill="#534AB7" dominant-baseline="central">产出：前 3 名单</text>
+        </g>
+        <path d="M127 254 L127 278 L320 278 L320 292" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <path d="M340 254 L340 292" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <path d="M552 254 L552 278 L360 278 L360 292" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <g font-size="13" font-weight="500" text-anchor="middle">
+          <rect x="140" y="296" width="400" height="46" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+          <text x="340" y="312" fill="#412402" dominant-baseline="central">第 4 步 RRF 融合（重点！见第 9 节）</text>
+          <text x="340" y="330" font-size="11.5" font-weight="400" fill="#854F0B" dominant-baseline="central">两张前3名单 → 按名次投票 → 求和排序</text>
+        </g>
+        <line x1="340" y1="342" x2="340" y2="370" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <g font-size="13" font-weight="500" text-anchor="middle">
+          <rect x="140" y="374" width="400" height="46" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/>
+          <text x="340" y="390" fill="#501313" dominant-baseline="central">第 5 步 动态阈值截断</text>
+          <text x="340" y="408" font-size="11.5" font-weight="400" fill="#A32D2D" dominant-baseline="central">最高分×0.6 划线，砍掉低分噪音</text>
+        </g>
+        <line x1="340" y1="420" x2="340" y2="448" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <g font-size="13" font-weight="500" text-anchor="middle">
+          <rect x="140" y="452" width="400" height="46" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+          <text x="340" y="468" fill="#04342C" dominant-baseline="central">第 6 步 合并保底</text>
+          <text x="340" y="486" font-size="11.5" font-weight="400" fill="#0F6E56" dominant-baseline="central">规则命中 + 融合保留 → 去重并集</text>
+        </g>
+        <line x1="340" y1="498" x2="340" y2="526" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <g font-size="13" font-weight="500" text-anchor="middle">
+          <rect x="140" y="530" width="400" height="46" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+          <text x="340" y="546" fill="#412402" dominant-baseline="central">第 7 步 兜底（上面全空？给全部表）</text>
+          <text x="340" y="564" font-size="11.5" font-weight="400" fill="#854F0B" dominant-baseline="central">宁可全给让 LLM 自己挑，也不漏表</text>
+        </g>
+        <line x1="340" y1="576" x2="340" y2="604" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <g font-size="13" font-weight="500" text-anchor="middle">
+          <rect x="140" y="608" width="400" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="340" y="628" fill="#0C447C" dominant-baseline="central">第 8 步 取 schema + join_keys 输出</text>
+          <text x="340" y="646" font-size="11.5" font-weight="400" fill="#185FA5" dominant-baseline="central">交给 SQL 生成节点写 SQL</text>
+        </g>
+      </svg>
+    </div>
+    <div class="tip"><strong>全局记忆法：</strong>前 3 步是"三路人马分头找"，第 4~6 步是"汇总筛选"，第 7~8 步是"兜底和交接"。重点只要记住：<b>三路找 → 投票选 → 划线砍 → 保底合</b>。</div>
+  </div>
+
+  <!-- ============ 3. 第0步 ============ -->
+  <div class="card">
+    <h2><span class="no">3</span>第 0 步：读"地图" table_catalog——10 张表的名片夹</h2>
+
+    <div class="step-box">
+      <b>这一步做什么：</b>程序启动后（或第一次查询时），去 MySQL 里读一张叫 <code>table_catalog</code> 的特殊表。它不存业务数据，存的是<b>"每张业务表长什么样"的名片</b>。一共 10 张名片。
+      <div class="io"><b>输入：</b>无（读数据库）&nbsp;&nbsp;<b>动作：</b>SELECT 全部 10 行 &nbsp;&nbsp;<b>输出：</b>10 张表的名片（表名/业务域/字段/用途/关键词/关联）</div>
+    </div>
+
+    <p style="font-size:14px;">每张名片长这样（真实数据，节选 3 张）：</p>
+    <table>
+      <tr><th>table_name（表名）</th><th>keywords（关键词字典）</th><th>用途举例</th></tr>
+      <tr><td><code>transactions</code></td><td>交易,欺诈,消费,转账,取现,金额,商户</td><td>查询交易记录、统计欺诈…</td></tr>
+      <tr><td><code>blacklist</code></td><td>黑名单,拉黑,拦截,封禁,欺诈,套现</td><td>黑名单查询、风险拦截…</td></tr>
+      <tr><td><code>loan_applications</code></td><td>信贷,贷款,申请,审批,额度,期限,放款</td><td>信贷申请分析、审批通过率…</td></tr>
+    </table>
+
+    <p style="font-size:14px;">这张"名片"是所有后续步骤的地图：规则层查它（关键词），BM25 拿它拼文档，向量拿它造向量。所以它叫 <b>table_catalog</b>（表目录）。</p>
+  </div>
+
+  <!-- ============ 4. 第1步 规则层 ============ -->
+  <div class="card">
+    <h2><span class="no">4</span>第 1 步：规则层——"查字典"，命中就保底</h2>
+
+    <div class="step-box">
+      <b>这一步做什么：</b>拿用户的问题，去和每张表的名片关键词比对。比对上了就认为"这表肯定相关"，直接保底（后面无论如何都会带上它）。
+      <div class="io"><b>输入：</b>用户问题一句话&nbsp;&nbsp;<b>动作：</b>① 小写 ② jieba 分词 ③ 每个词扩展同义词 ④ 逐表逐关键词比对&nbsp;&nbsp;<b>输出：</b>命中表名单（可能 0~4 张）</div>
+    </div>
+
+    <h3>4.1 动作①+②：小写 + 分词（真实例子："被拉黑的商户结算金额"）</h3>
+    <div class="math">
+      原句：被拉黑的商户结算金额<br>
+      jieba 分词 → 被 / 拉 / 黑 / 的 / 商户 / 结算 / 金额<br>
+      <span style="color:var(--sub)">（注意：jieba 把"拉黑"切成了"拉"和"黑"两个字——这是真实行为，程序不纠正它）</span>
+    </div>
+
+    <h3>4.2 动作③：同义词扩展——这是"借贷→信贷"能命中的关键</h3>
+    <p style="font-size:14px;">程序里有一张"同义词小抄"（table_index.py 的 <code>SYNONYMS</code>），比如：</p>
+    <table>
+      <tr><th>词</th><th>会扩展出</th></tr>
+      <tr><td>借贷</td><td>贷款、信贷、借款、放款</td></tr>
+      <tr><td>拉黑</td><td>黑名单、封禁、拦截</td></tr>
+      <tr><td>高危</td><td>高风险、风险等级</td></tr>
+    </table>
+    <p style="font-size:14px;">所以如果用户说"借贷"，程序手里实际拿着 5 个词：<code>借贷、贷款、信贷、借款、放款</code>。这就是为什么用户说"借贷"能命中关键词是"信贷,贷款…"的 loan_applications 表——<b>词面不重叠没关系，同义词帮你搭桥</b>。</p>
+
+    <h3>4.3 动作④：逐表逐关键词比对（"被拉黑的商户结算金额"完整过程）</h3>
+    <p style="font-size:14px;">程序手里的词袋：<code>被拉黑的商户结算金额(整句), 被, 拉, 黑, 的, 商户, 结算, 金额</code>（8 个词）。然后对 10 张表，拿每张表的每个关键词，问一句：<b>"关键词是不是某个词的一部分？"</b></p>
+    <table>
+      <tr><th>表</th><th>逐关键词检查</th><th>结果</th></tr>
+      <tr><td>blacklist</td><td>关键词"拉黑" 在词袋里吗？→ 词"被拉黑的商户结算金额"包含"拉黑" ✓（藏在整句里）</td><td><span class="pill p-green">命中</span></td></tr>
+      <tr><td>merchant_settlements</td><td>关键词"结算" → 词"结算"包含 ✓</td><td><span class="pill p-green">命中</span></td></tr>
+      <tr><td>merchants</td><td>关键词"商户" → 词"商户"包含 ✓</td><td><span class="pill p-green">命中</span></td></tr>
+      <tr><td>transactions</td><td>关键词"金额" → 词"金额"包含 ✓（⚠ 但"金额"是泛词，交易表也有金额）</td><td><span class="pill p-green">命中（噪音）</span></td></tr>
+      <tr><td>其他 6 张表</td><td>没有任何关键词出现在词袋里</td><td>未命中</td></tr>
+    </table>
+    <div class="warn"><strong>注意一个"设计缺陷"：</strong>blacklist 和 transactions 都命中了，但"欺诈交易"其实主要该查 transactions，blacklist 是顺带（因为它的关键词里有"欺诈"）。规则层不管这个——它只负责"宁多勿漏"。多选的噪音靠后面的步骤和 SQL 生成阶段处理。</div>
+
+    <h3>4.4 这一步的产出</h3>
+    <div class="ok"><b>规则层输出：</b><code>['blacklist', 'merchant_settlements', 'merchants', 'transactions']</code>（4 张，保底）。这个名单<b>不参与后面的打分</b>，最后直接并进结果（第 6 步）。</div>
+  </div>
+
+  <!-- ============ 5. 第2步 BM25 ============ -->
+  <div class="card">
+    <h2><span class="no">5</span>第 2 步：BM25——给 10 张表打"词法分"，取前 3</h2>
+
+    <div class="step-box">
+      <b>这一步做什么：</b>把每张表的名片拼成一段"文档文字"，和问题一起分词，然后给每张表打一个分数（问题里的词在这张表文档里出现得越多、越稀有，分越高），最后取分数最高的 3 张。
+      <div class="io"><b>输入：</b>问题一句话 + 10 张表文档&nbsp;&nbsp;<b>动作：</b>① 建索引（一次） ② 问题分词 ③ 对 10 张表各打一分 ④ 排序取前 3&nbsp;&nbsp;<b>输出：</b>前 3 名名单</div>
+    </div>
+
+    <h3>5.1 比喻：超市找商品</h3>
+    <p style="font-size:14px;">你想找"无糖酸奶"：货架标签上写"无糖"出现的次数越多越可能是它；但如果全超市只有一种商品写"无糖"，这个词就特别值钱（稀有=高区分度）。BM25 就是"词出现次数 × 词稀有度"的加权打分。比规则层的"有这个词就中"聪明在：它<b>区分了谁更相关</b>，而不是一刀切。</p>
+
+    <h3>5.2 每张表的"文档"是怎么拼的（table_index.py 的 _ensure_bm25_index）</h3>
+    <div class="math">
+      文档 = 表名 + 业务域 + 关键词(同义词扩展后) + 用途举例<br><br>
+      例：loan_applications 表 →<br>
+      "loan_applications 信贷 <span class="hl2">信贷 贷款 申请 审批 额度 期限 放款 借贷 借款</span> 信贷申请分析、审批通过率、额度统计"
+    </div>
+    <p style="font-size:14px;">注意关键词做了<b>文档侧同义词扩展</b>（"信贷"又补了"借贷/借款"）——这样用户说"借贷"时，能在 BM25 里直接撞上这份文档。</p>
+
+    <h3>5.3 真实打分结果（问题："代理IP登录的用户借贷情况"）</h3>
+    <table>
+      <tr><th>表</th><th>BM25 分数</th><th>为什么高/低</th><th>名次</th></tr>
+      <tr><td>loan_applications</td><td><b>7.49</b></td><td>"借贷"经同义词扩展后与"信贷/贷款/借款"多次撞上，分爆表</td><td>第 0 名</td></tr>
+      <tr><td>ip_records</td><td><b>6.43</b></td><td>"代理/IP/登录"全在它的关键词里</td><td>第 1 名</td></tr>
+      <tr><td>users</td><td><b>2.14</b></td><td>只有"用户"撞上</td><td>第 2 名</td></tr>
+      <tr><td>risk_events</td><td>1.23</td><td>沾了点边</td><td>第 3 名（不进前3）</td></tr>
+      <tr><td>其余 6 张</td><td>0.00</td><td>一个词都没撞上</td><td>—</td></tr>
+    </table>
+    <div class="ok"><b>BM25 输出：</b><code>['loan_applications', 'ip_records', 'users']</code>（前 3 名）。<b>注意：只有前 3 名有资格进入下一轮投票</b>，第 4 名以后的表，哪怕分再接近，这轮直接出局。</div>
+  </div>
+
+  <!-- ============ 6. 第3步 向量 ============ -->
+  <div class="card">
+    <h2><span class="no">6</span>第 3 步：向量——比"意思"，取距离最近的 3 张</h2>
+
+    <div class="step-box">
+      <b>这一步做什么：</b>把每张表的名片变成一个"空间坐标点"，把问题也变成一个点，算问题点和 10 个表点的距离，取最近的 3 张。
+      <div class="io"><b>输入：</b>问题一句话 + 10 张表的向量&nbsp;&nbsp;<b>动作：</b>① 用 bge-small-zh 模型把文本变向量 ② 存/查 ChromaDB ③ 算余弦距离 ④ 取最近 3&nbsp;&nbsp;<b>输出：</b>前 3 名名单</div>
+    </div>
+
+    <h3>6.1 比喻：地图上的坐标点</h3>
+    <p style="font-size:14px;">想象每张表在"意思地图"上有个坐标点（叫 <b>向量</b>）：交易表在"钱的流动"区域，黑名单表在"坏人名单"区域。问题也会变成一个点（叫 <b>embedding/嵌入</b>）。然后量问题点和每个表点的夹角（叫 <b>余弦距离 cosine distance</b>），<b>夹角越小 = 意思越接近</b>。这比 BM25 厉害的地方：哪怕用词完全不一样（"借贷" vs "信贷"），只要意思接近，距离就小。</p>
+
+    <h3>6.2 真实距离结果（问题："代理IP登录的用户借贷情况"）</h3>
+    <table>
+      <tr><th>表</th><th>余弦距离（越小越像）</th><th>名次</th></tr>
+      <tr><td>ip_records</td><td><b>0.164</b>（最像）</td><td>第 0 名</td></tr>
+      <tr><td>loan_applications</td><td><b>0.205</b></td><td>第 1 名</td></tr>
+      <tr><td>users</td><td><b>0.209</b></td><td>第 2 名</td></tr>
+      <tr><td>devices</td><td>0.222</td><td>第 3 名（差一点）</td></tr>
+      <tr><td>…其余 6 张</td><td>0.23~0.25</td><td>—</td></tr>
+    </table>
+    <div class="warn"><strong>向量的"阿喀琉斯之踵"（实测发现）：</strong>10 张表的距离全挤在 0.16~0.32 之间，最像和最不像只差 0.16。这说明"意思"太近了——单独用向量，几乎等于全选中，毫无区分度。所以它<b>只能当一票，不能当裁判</b>（这正是 RRF 存在的意义之一）。</div>
+  </div>
+
+  <!-- ============ 7. 第4~6步简版（详细在第9节） ============ -->
+  <div class="card">
+    <h2><span class="no">7</span>第 4~6 步：投票、划线、合并（先给结论，细节在第 9 节）</h2>
+    <table>
+      <tr><th>步骤</th><th>一句话</th><th>t01 例子（"上月欺诈交易有多少笔"）</th></tr>
+      <tr>
+        <td><span class="pill p-amber">第 4 步 RRF</span></td>
+        <td>两张前 3 名单，按名次投票，每张表得"总票数"</td>
+        <td>transactions 两路都第 0 名 → 得 0.0333 票（最高）；其余单路 → 0.016 票</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-red">第 5 步 动态阈值</span></td>
+        <td>最高票 × 0.6 划线，低于线的砍掉</td>
+        <td>0.0333×0.6=0.020 → 只有 transactions 高于线，保留</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-green">第 6 步 合并</span></td>
+        <td>规则命中的 + 保留的 → 去重并集</td>
+        <td>规则['blacklist','transactions'] + 保留['transactions'] → ['blacklist','transactions']</td>
+      </tr>
+    </table>
+    <p style="font-size:14px;color:var(--sub);">为什么投票能让"两路都看上的表"胜出？为什么 0.6 这条线正好把噪音全砍掉？——这是你最想知道的，直接跳到 <a href="#rrf" style="color:var(--brand);font-weight:600;">第 9 节 RRF 专场</a>。</p>
+  </div>
+
+  <!-- ============ 8. 第7~8步 ============ -->
+  <div class="card">
+    <h2><span class="no">8</span>第 7~8 步：兜底 + 交接</h2>
+    <div class="step-box">
+      <b>第 7 步（兜底）：</b>如果上面全空（比如问题太抽象，三路都没选上），程序返回全部 10 张表。<br>
+      <b>第 8 步（交接）：</b>拿最终表名单去 table_catalog 查每张表的字段描述（schema）和关联关系（join_keys），打包返回给 SQL 生成节点。<br>
+      <div class="io"><b>输出：</b><code>(表列表, 字段字典, 关联字典)</code> → 下一个节点 <code>generate_sql</code> 拿着它写 SQL</div>
+    </div>
+    <div class="ok"><b>第 8 步真实输出示例：</b>表 <code>transactions</code> 的 schema = "txn_id(交易ID), user_id(用户ID), merchant_id(商户ID), amount(金额)…"，join_keys = "user_id -&gt; users.user_id, merchant_id -&gt; merchants.merchant_id"。SQL 节点拿到这些才知道"join 哪个字段"。</div>
+  </div>
+
+  <!-- ============ 9. RRF 专场 ============ -->
+  <div class="card" id="rrf">
+    <h2><span class="no">9</span>RRF 专场：前三怎么定？分数怎么翻倍？（手把手算）</h2>
+    <p class="lead">这一节回答你最关心的两个问题。全程用 t01（"上月欺诈交易有多少笔"）的真实数据，每一步算术都写出来。</p>
+
+    <h3>9.1 先澄清："前三"不是 RRF 定的</h3>
+    <p style="font-size:14px;">很多人以为"RRF 从 10 张表里选出前三名"——<b>不是</b>。真相是：</p>
+    <div class="math">
+      BM25 那一路：10 张表各打一个分 → 取分数最高的 <span class="hl">3 张</span> → 形成"BM25 前3名单"<br>
+      向量那一路：10 张表各算一个距离 → 取距离最近的 <span class="hl">3 张</span> → 形成"向量前3名单"<br>
+      RRF 做的事情：<b>拿这两份名单来投票</b>。谁进了名单，谁才有资格拿票；没进名单 = 0 票。
+    </div>
+    <p style="font-size:14px;">所以"前三"是前面两路各自的 <code>top_k=3</code> 决定的（代码里 <code>bm25_search_tables(query, top_k=3)</code>）。RRF 只是"裁判"，不是"出题人"。</p>
+
+    <h3>9.2 两张名单长什么样（t01 真实数据）</h3>
+    <table>
+      <tr><th>名次（rank）</th><th>BM25 名单（分数高的进）</th><th>向量名单（距离近的进）</th></tr>
+      <tr><td><b>第 0 名</b>（第1名）</td><td>transactions</td><td>transactions</td></tr>
+      <tr><td><b>第 1 名</b>（第2名）</td><td>merchants</td><td>loan_applications</td></tr>
+      <tr><td><b>第 2 名</b>（第3名）</td><td>blacklist</td><td>merchant_settlements</td></tr>
+      <tr><td>第 3 名以后</td><td>（其他表，出局）</td><td>（其他表，出局）</td></tr>
+    </table>
+    <p style="font-size:14px;color:var(--sub);">一共出现了 5 张不同的表：transactions（两路都有）、merchants（仅BM25）、blacklist（仅BM25）、loan_applications（仅向量）、merchant_settlements（仅向量）。</p>
+
+    <h3>9.3 投票规则：名次 → 票数（公式 1/(60+rank)）</h3>
+    <p style="font-size:14px;">RRF 的投票规则一句话：<b>名次越靠前，票越多；但所有票都是"小票"（零点零几），名次之间差别很小</b>。票数怎么算：</p>
+    <div class="math">
+      票数 = 1 ÷ (60 + 名次)<br><br>
+      第 0 名：1 ÷ (60+0) = 1/60  = <span class="hl2">0.01667</span> 票<br>
+      第 1 名：1 ÷ (60+1) = 1/61  = <span class="hl2">0.01639</span> 票<br>
+      第 2 名：1 ÷ (60+2) = 1/62  = <span class="hl2">0.01613</span> 票<br>
+      第 3 名：1 ÷ (60+3) = 1/63  = 0.01587 票（第3名以后进不了名单，用不上）
+    </div>
+    <div class="tip"><strong>60 到底是什么？—— 有标准答案的知识点：</strong><br>
+    ① <b>名字</b>：它叫"平滑常数"（smoothing constant），在公式 <code>1/(60+名次)</code> 里就是那个 60。<br>
+    ② <b>作用</b>：控制"第 0 名"和"后面名次"的分数差距。k 越小，第一名碾压得越狠（k=1 时第0名=1.0 票、第1名=0.5 票，差 100%）；k 越大，所有名次越接近（k=1000 时几乎拉平）。k=60 时第0名 0.0167 vs 第2名 0.0161，只差 3.3%——<b>让"进没进名单"成为决定因素，而不是"具体第几名"</b>。<br>
+    ③ <b>出处</b>：来自 Cormack / Clarke / Buettcher 2009 年 SIGIR 论文《Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods》。作者在 TREC 数据集上把 k 从 0 扫到 500，发现 k=60 附近最优，但论文原话是"k=60 接近最优，但选什么值并不关键"（k 在 40~100 内效果几乎一样，差异 &lt;1%）。<br>
+    ④ <b>行业惯例</b>：Elasticsearch（参数叫 rank_constant）、Milvus、OpenSearch 的混合检索默认都是 k=60——你的项目直接沿用了这个业界标准值。</div>
+
+    <h3>9.4 每张表拿总票数（关键！"翻倍"在这里发生）</h3>
+    <p style="font-size:14px;">每张表分别在两张名单里查自己的名次，把两边的票加起来：</p>
+    <div class="math">
+      transactions（两路都第 0 名）<br>
+      &nbsp;&nbsp;= BM25票(第0名) + 向量票(第0名)<br>
+      &nbsp;&nbsp;= 0.01667 + 0.01667 = <span class="hl">0.03333</span> 票　← 两路都第一，票翻倍！<br><br>
+      merchants（只在 BM25 第 1 名，向量名单里没有它）<br>
+      &nbsp;&nbsp;= 0.01639 + 0 = <span class="hl">0.01639</span> 票<br><br>
+      loan_applications（只在向量第 1 名）<br>
+      &nbsp;&nbsp;= 0 + 0.01639 = <span class="hl">0.01639</span> 票<br><br>
+      blacklist（只在 BM25 第 2 名）<br>
+      &nbsp;&nbsp;= 0.01613 + 0 = <span class="hl">0.01613</span> 票<br><br>
+      merchant_settlements（只在向量第 2 名）<br>
+      &nbsp;&nbsp;= 0 + 0.01613 = <span class="hl">0.01613</span> 票
+    </div>
+    <div class="ok"><strong>"翻倍"的精确含义：</strong>一张表只要被<b>两路都选中</b>（不管第几名），就拿到两份正数票，总和必然大于"只被一路选中"。最极端情况：两路都第 0 名 = 0.03333，正好是单路第 0 名（0.01667）的 <b>2 倍</b>。这就是"共识翻倍"——<b>两路人马都点头的表，票数碾压只被一路看上的表</b>。</div>
+
+    <h3>9.5 按总票数排序</h3>
+    <table>
+      <tr><th>排名</th><th>表</th><th>总票数</th><th>来源</th></tr>
+      <tr><td>🏆 第 1</td><td><b>transactions</b></td><td><b>0.03333</b></td><td>两路都第0名（共识）</td></tr>
+      <tr><td>第 2</td><td>merchants</td><td>0.01639</td><td>仅 BM25（独苗）</td></tr>
+      <tr><td>第 3</td><td>loan_applications</td><td>0.01639</td><td>仅向量（独苗）</td></tr>
+      <tr><td>第 4</td><td>blacklist</td><td>0.01613</td><td>仅 BM25（独苗）</td></tr>
+      <tr><td>第 5</td><td>merchant_settlements</td><td>0.01613</td><td>仅向量（独苗）</td></tr>
+    </table>
+
+    <h3>9.6 第 5 步：动态阈值划线（0.6 是怎么来的、为什么刚好管用）</h3>
+    <p style="font-size:14px;">现在有了排序，但"保留几张"？固定取前 3 会把 merchants、loan_applications 两个独苗也带进来（它们其实是噪音）。所以程序不按数量切，按分数切：</p>
+    <div class="math">
+      最高票 = 0.03333（transactions）<br>
+      划线 = 最高票 × 0.6 = 0.03333 × 0.6 = <span class="hl">0.02000</span><br><br>
+      保留规则：票数 ≥ 0.02000 的留下<br>
+      transactions 0.03333 ≥ 0.02 → <span class="hl2">保留 ✓</span><br>
+      merchants 0.01639 &lt; 0.02 → 砍掉 ✗<br>
+      loan_applications 0.01639 &lt; 0.02 → 砍掉 ✗<br>
+      blacklist / merchant_settlements → 砍掉 ✗
+    </div>
+    <p style="font-size:14px;"><b>为什么 0.6 这条线永远管用？</b>因为票数结构有天然的"断层"：</p>
+    <div class="math">
+      单路独苗的票：最多 = 1/60 = 0.01667（就算它在某一路排第 0）<br>
+      两路共识的票：最少 = 1/62 + 1/62 = 0.03226（两路都排第 2，最差情况）<br><br>
+      <span class="hl2">0.03226（共识最低） ＞  0.02000（划线） ＞  0.01667（独苗最高）</span><br>
+      结论：只要 max×0.6 ≈ 0.02 划在这里，<b>共识全留、独苗全砍，永远不会误伤</b>。这就是"动态阈值"的数学保证。
+    </div>
+    <div class="warn"><strong>唯一的例外：</strong>如果两路名单完全不重叠（所有表都是独苗），最高票也是 0.016 档，划线变成 0.010，就会全留。这种情况极少见（t01/t07/t08 都没发生），而且还有"保底 1 张"和"规则层"兜着，不会崩。</div>
+
+    <h3>9.7 对比：固定取前 3 vs 动态阈值（真实代价）</h3>
+    <table>
+      <tr><th>截断方式</th><th>保留</th><th>结果</th></tr>
+      <tr><td>固定 top_k=3</td><td>transactions, merchants, loan_applications</td><td>带进 2 张噪音 → SQL 可能 join 错表 → 精度低（34% 阶段的卡点）</td></tr>
+      <tr><td>动态阈值 ×0.6</td><td><b>transactions</b></td><td>只留共识 → 精度提升（63% 阶段的胜负手）</td></tr>
+    </table>
+
+    <h3>9.8 最后一步：合并保底（第 6 步）</h3>
+    <div class="math">
+      规则层命中（保底）：['blacklist', 'transactions']<br>
+      RRF 保留：['transactions']<br>
+      并集去重 → <span class="hl2">['blacklist', 'transactions']</span>（最终答案）
+    </div>
+    <p style="font-size:14px;color:var(--sub);">blacklist 是规则层保底带回来的（它的关键词含"欺诈"）——虽然它是"半噪音"，但保底机制宁可多带。这就是为什么最终结果里有 blacklist 而不是只有 transactions。</p>
+  </div>
+
+  <!-- ============ 10. 回放 ============ -->
+  <div class="card">
+    <h2><span class="no">10</span>完整回放：t08「代理IP登录的用户借贷情况」从头到尾</h2>
+    <p class="lead">看一个"三路全部一致"的理想案例，对照第 9 节的 t01（只有一路共识），你就理解 RRF 在不同场景下的表现。</p>
+    <table>
+      <tr><th>步骤</th><th>中间结果</th></tr>
+      <tr><td>① 规则层</td><td>分词+同义词：代理/IP/登录/用户/借贷→<b>贷款,信贷,借款,放款</b> → 命中 ip_records(代理)、loan_applications(信贷←同义词)、users(用户)</td></tr>
+      <tr><td>② BM25</td><td>loan_applications <b>7.49</b>（同义词扩展后爆表）· ip_records 6.43 · users 2.14 → 前3 = [loan_applications, ip_records, users]</td></tr>
+      <tr><td>③ 向量</td><td>ip_records <b>0.164</b> · loan_applications 0.205 · users 0.209 → 前3 = [ip_records, loan_applications, users]</td></tr>
+      <tr><td>④ RRF</td><td>三张表全部两路选中：loan_applications 0.0331、ip_records 0.0331、users 0.0323（全在两路共识档）</td></tr>
+      <tr><td>⑤ 动态阈值</td><td>0.0331×0.6=0.0198 → 三张全保留（没有独苗可砍）</td></tr>
+      <tr><td>⑥ 合并</td><td>规则[ip_records,loan_applications,users] + 保留[loan_applications,ip_records,users] → <b>[ip_records, loan_applications, users]</b> ✅</td></tr>
+    </table>
+    <div class="ok"><strong>对比总结：</strong>t01 只有 transactions 一个"共识者"（其余全是独苗）→ 阈值砍得只剩它 + 规则保底补一张；t08 三张全共识 → 一张不漏。RRF+阈值的行为完全由"两路共识程度"驱动，题目不同、保留数量自动不同——这就是"动态"二字。</div>
+  </div>
+
+  <!-- ============ 11. FAQ ============ -->
+  <div class="card">
+    <h2><span class="no">11</span>常见疑问 FAQ</h2>
+    <table>
+      <tr><th style="width:32%">疑问</th><th>解答</th></tr>
+      <tr><td>名次是从 0 还是 1 开始？</td><td>代码里 <code>enumerate</code> 从 0 开始：第 0 名 = 第一名。公式 1/(60+rank) 里的 rank 就是 0、1、2……</td></tr>
+      <tr><td>"翻倍"一定精确是 2 倍吗？</td><td>只有"两路都第 0 名"才是精确 2 倍（0.01667×2=0.03333）。其他情况（比如一路第0一路第2）是"加和"：0.01667+0.01613=0.03280，仍然远大于任何独苗。</td></tr>
+      <tr><td>为什么阈值用 0.6 不用 0.5 或 0.7？</td><td>0.5 太松可能放进独苗（0.01667×2×0.5=0.0167 会把独苗第0名也放进来）；0.7 太紧可能误伤两路第2名的共识（0.03226×0.7=0.0226 还在线上，勉强；但 max 是 0.0333 时 0.7×0.0333=0.0233 &gt; 0.03226 的共识最低值，会误伤）。0.6 是 Eval 实验扫出来的安全点。</td></tr>
+      <tr><td>为什么规则层不参与 RRF？</td><td>规则命中靠关键词字典，含"欺诈/金额"这种泛词。让它参与投票，blacklist 会因为"欺诈"被顶到第一，把排序带偏。所以规则层只保底、不投票（P16/P17 实验结论）。</td></tr>
+      <tr><td>为什么向量距离都差不多（0.16~0.32）？</td><td>10 张表都是"风控业务表"，语义空间里本来就挤在一起；bge-small-zh 是 24M 的小模型，区分能力有限。这是小模型的正常现象，所以向量只能当一票。</td></tr>
+      <tr><td>BM25 的 7.49 和向量的 0.164 能直接比吗？</td><td>不能！单位、量纲完全不同。RRF 不看分数只看名次，就是为了统一量纲——"第几名的名次"在什么打分体系里都可比。</td></tr>
+    </table>
+  </div>
+
+  <!-- ============ 12. 自测 ============ -->
+  <div class="card">
+    <h2><span class="no">12</span>自测题：检验你真懂了</h2>
+    <table>
+      <tr><th>#</th><th>题目</th><th>答案（反白，选中可见）</th></tr>
+      <tr><td>1</td><td>规则层为什么能命中"借贷"相关的表？</td><td style="color:#fff;background:#d9dde3;" onmouseover="this.style.color='#1f2329'">因为同义词扩展：借贷→贷款/信贷/借款/放款，撞上 loan_applications 关键词"信贷/贷款"</td></tr>
+      <tr><td>2</td><td>"前三"是谁决定的？</td><td style="color:#fff;background:#d9dde3;" onmouseover="this.style.color='#1f2329'">BM25 和向量各自的 top_k=3（每路取自己分数/距离的前3），RRF 只是拿名单投票</td></tr>
+      <tr><td>3</td><td>一张表两路都第 0 名，票是多少？</td><td style="color:#fff;background:#d9dde3;" onmouseover="this.style.color='#1f2329'">1/60 + 1/60 = 0.03333</td></tr>
+      <tr><td>4</td><td>为什么 0.6 阈值不会误伤共识表？</td><td style="color:#fff;background:#d9dde3;" onmouseover="this.style.color='#1f2329'">共识最低 0.03226 &gt; 阈值 0.020 &gt; 独苗最高 0.01667，数学上永远切开</td></tr>
+      <tr><td>5</td><td>规则层命中的表会不会被阈值砍掉？</td><td style="color:#fff;background:#d9dde3;" onmouseover="this.style.color='#1f2329'">不会。规则命中不参与投票、不走阈值，第 6 步直接并集保底</td></tr>
+    </table>
+    <p style="font-size:13px;color:var(--sub);margin-top:8px;">（鼠标悬停在答案上可显示）</p>
+  </div>
+
+  <div class="footer">生成于 2026-08-24 · 代码依据 agent/table_index.py（select_tables / rule_search_tables / bm25_search_tables / rag_search_tables / rrf_fusion）· 全部数字为本机实测</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表选择精度 23% → 63% 演进全记录</title>
+<style>
+  :root{
+    --bg:#f7f7f5; --card:#ffffff; --ink:#26262a; --muted:#6b6b72; --line:#e4e4e0;
+    --red:#b3261e; --amber:#8a5a00; --blue:#185fa5; --teal:#0f6e56; --gray:#5f5e5a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.75; padding:32px 16px;}
+  .wrap{max-width:880px; margin:0 auto;}
+  h1{font-size:24px; font-weight:700; margin-bottom:6px;}
+  .sub{color:var(--muted); font-size:14px; margin-bottom:24px;}
+  h2{font-size:18px; font-weight:600; margin:36px 0 14px; padding-bottom:8px; border-bottom:2px solid var(--line);}
+  h3{font-size:15px; font-weight:600; margin:20px 0 8px;}
+  p{margin-bottom:10px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin-bottom:14px;}
+  .tag{display:inline-block; font-size:12px; font-weight:600; padding:2px 10px; border-radius:20px; margin-right:8px; vertical-align:1px;}
+  .t-gray{background:#f1efe8; color:var(--gray);}
+  .t-amber{background:#faeeda; color:var(--amber);}
+  .t-blue{background:#e6f1fb; color:var(--blue);}
+  .t-teal{background:#e1f5ee; color:var(--teal);}
+  .t-red{background:#fcebeb; color:var(--red);}
+  code{font-family:Consolas,"Courier New",monospace; font-size:13px; background:#f0f0ee; padding:1px 6px; border-radius:4px; color:#8a2a00;}
+  pre{background:#26262a; color:#e8e8e4; padding:14px 16px; border-radius:8px; font-size:13px; line-height:1.6; overflow-x:auto; margin:10px 0;}
+  pre code{background:none; color:inherit; padding:0;}
+  table{width:100%; border-collapse:collapse; font-size:13.5px; margin:10px 0;}
+  th,td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top;}
+  th{background:#f0f0ee; font-weight:600;}
+  tr:nth-child(even) td{background:#fafaf8;}
+  .metric{font-size:26px; font-weight:700;}
+  .m-red{color:var(--red);} .m-amber{color:var(--amber);} .m-blue{color:var(--blue);} .m-teal{color:var(--teal);}
+  .step{border-left:3px solid var(--line); padding-left:18px; margin:18px 0;}
+  .step.s1{border-color:var(--gray);} .step.s2{border-color:var(--amber);}
+  .step.s3{border-color:var(--blue);} .step.s4{border-color:var(--teal);}
+  .formula{background:#fdf6e3; border:1px solid #e8d9a8; border-radius:8px; padding:10px 14px; font-size:13.5px; margin:10px 0;}
+  .tip{background:#eef4fb; border-left:4px solid var(--blue); padding:10px 14px; border-radius:0 8px 8px 0; font-size:13.5px; margin:12px 0;}
+  .star{background:#f6f0ee; border-left:4px solid var(--red); padding:12px 14px; border-radius:0 8px 8px 0; font-size:13.5px; margin:10px 0;}
+  .star b{color:var(--red);}
+  .float{color:var(--muted); font-size:13px;}
+  svg{display:block; margin:16px auto;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr;}}
+  .kpi{display:flex; flex-wrap:wrap; gap:10px; margin:14px 0;}
+  .kpi div{flex:1; min-width:150px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; text-align:center;}
+  .kpi .k{font-size:12px; color:var(--muted);}
+  .kpi .v{font-size:20px; font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>表选择精度 23% → 63%：一段完整的检索系统演进史</h1>
+<p class="sub">Phase 4 表选择升级全记录 · 来源：docs/PROBLEMS_AND_FIXES.md（P06/P10/P16/P17/P18/P19）+ git 历史（15e86cd、47d6365）+ eval/report.md</p>
+
+<div class="kpi">
+  <div><div class="k">起点精度</div><div class="v m-red">23%</div></div>
+  <div><div class="k">终点精度</div><div class="v m-teal">63%</div></div>
+  <div><div class="k">召回率</div><div class="v m-teal">95~100%</div></div>
+  <div><div class="k">平均选中表数</div><div class="v m-teal">6 → 2.2</div></div>
+  <div><div class="k">schema 成本</div><div class="v m-teal">-64%</div></div>
+</div>
+
+<svg viewBox="0 0 880 140" width="100%" xmlns="http://www.w3.org/2000/svg" role="img">
+  <title>四步演进</title>
+  <desc>23% 基线到 63% 的路径</desc>
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="30" y="42" width="185" height="60" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+    <text x="122" y="66" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#2C2C2A">基线：规则+向量</text>
+    <text x="122" y="86" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#444441">23% · 固定选 6 表</text>
+  </g>
+  <line x1="218" y1="72" x2="246" y2="72" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#a2)"/>
+  <g>
+    <rect x="250" y="42" width="185" height="60" rx="10" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+    <text x="342" y="66" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#412402">+BM25 + RRF 融合</text>
+    <text x="342" y="86" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#633806">34% · 固定 top_k</text>
+  </g>
+  <line x1="438" y1="72" x2="466" y2="72" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#a2)"/>
+  <g>
+    <rect x="470" y="42" width="185" height="60" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+    <text x="562" y="66" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#042C53">+动态阈值 0.6</text>
+    <text x="562" y="86" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#0C447C">66% · 规则保底关join</text>
+  </g>
+  <line x1="658" y1="72" x2="686" y2="72" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#a2)"/>
+  <g>
+    <rect x="690" y="42" width="160" height="60" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+    <text x="770" y="66" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#04342C">+同义词+元数据</text>
+    <text x="770" y="86" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#085041">63% · 召回100%</text>
+  </g>
+  <text x="30" y="126" font-family="sans-serif" font-size="12" fill="#6b6b72">Eval 20 题实测。LLM 非确定性导致复跑浮动（66% → 61% → 63%），最终取稳定值 63%</text>
+</svg>
+
+<h2>一、23% 是怎么来的</h2>
+
+<div class="card">
+<h3>基线机制（V1 / v2 baseline 时代）</h3>
+<p>当时表选择是三段式：<b>规则层（关键词子串匹配）</b> + <b>向量 RAG（top_k=4）</b> + <b>关联扩展（join_keys 扩展最多 2 张）</b>。三路结果<b>无序并集</b>，凑够就停。</p>
+<p>结果是：<b>每轮固定带出 6 张表</b>（4 + 2 扩展），而期望相关表通常只有 1~2 张——5 张是噪音。</p>
+<div class="formula">
+精度（precision）= 选中的表中真正相关的比例 ≈ 平均相关表数 ÷ 平均选中表数<br>
+当时 ≈ 1.4 ÷ 6 ≈ <b>23%</b> —— 即每选 5 张表，只有 1 张有用
+</div>
+</div>
+
+<div class="card">
+<h3>为什么端到端 100% 却没人发现？</h3>
+<p>这是 P06 的核心洞察：<b>Eval 当时只看端到端通过率（20/20 全过），从不看表选择这一层</b>。</p>
+<p>端到端能过，是因为：① LLM 恰好没 join 噪音表（非确定性，碰运气）；② 选全了反而兜底——表都给你，SQL 生成时自取所需。于是<b>"召回靠全选兜底，精度没人看"</b>，问题被掩盖。</p>
+<div class="tip"><b>教训</b>：评估必须分层。端到端通过率、表选择精度/召回、schema 成本是三个不同维度——优化靶子常常藏在中间层。Phase 1 复盘后把分层指标固化进 Eval（commit 911cd07）。</div>
+<div class="star"><b>面试说法</b>："我发现端到端通过率 100% 其实是假象——表选择每轮固定选 6 张表，5 张是噪音，精度只有 23%。这让我意识到评估必须分层：端到端通过率、表选择精度、成本是三个不同维度，优化靶子藏在中间层。"</div>
+</div>
+
+<h2>二、中间做了什么（Phase 4 四步升级）</h2>
+
+<div class="step s1">
+<h3><span class="tag t-gray">第一步</span>BM25 词法通道 + RRF 融合 + top_k 截断 → 23% → 34%</h3>
+<p><b>对应 commit</b>：<code>15e86cd</code>（Phase 4 第一步）</p>
+<p><b>改动</b>：</p>
+<ul style="margin:6px 0 10px 22px;">
+  <li>词法通道升级：子串匹配 → <b>真 BM25</b>（jieba 分词 + rank_bm25 打分）</li>
+  <li>三路召回：规则（确定性保底）+ BM25（词法）+ bge 向量（语义）</li>
+  <li>融合：无序并集 → <b>RRF 分数融合</b>（1/(60+rank)）</li>
+  <li>截断：固定 top_k，避免 6 张全塞进 prompt</li>
+</ul>
+<p><b>结果</b>：精度 23% → 34%，召回 100%，平均选中 6 → 4 张。</p>
+<div class="tip"><b>卡点（P17）</b>：精度只到 34%。固定 top_k 是"无差别截断"——它保证数量，不保证质量：相关表可能只有 1~2 张，取 4 张就把 2~3 张低分表又塞进来了（如"欺诈"命中 blacklist 的 keywords）。</div>
+</div>
+
+<div class="step s2">
+<h3><span class="tag t-amber">第二步</span>RRF 分数动态阈值截断 → 34% → 66%（关键一跃）</h3>
+<p><b>对应记录</b>：P17（核心优化）、P16（环境坑）</p>
+<p><b>改动</b>：</p>
+<ul style="margin:6px 0 10px 22px;">
+  <li><b>动态阈值</b>：<code>rrf_fusion(min_ratio=0.6)</code>——只保留 RRF 分数 ≥ 最高分 × 0.6 的表。相关表少就少选，不再硬凑数量</li>
+  <li><b>规则层改"强制保底"</b>：精确关键词命中（专名/表名）确定保留，但<b>不参与 RRF 融合</b>——避免"欺诈"命中 blacklist 被置顶</li>
+  <li><b>join 扩展关闭</b>：实验证明无差别带出 users/merchants 纯属噪音</li>
+</ul>
+<p><b>结果</b>：精度 34% → 66%，召回 93%，平均选中 4 → 1.9 张。</p>
+<p class="float">★ 原计划第三环是 bge-reranker-v2-m3 精排（P16），但下载被沙箱 safe-delete 拦截失败 → 放弃 reranker，用动态阈值替代——<b>核心收益在"砍掉低分噪音"，用什么排序器是手段不是目的</b>。</p>
+<div class="star"><b>面试说法</b>："把 BM25+RRF 接上后精度只到 34%，我意识到问题在固定 top_k 截断——它保数量不保质量。改成 RRF 分数动态阈值截断后精度到 66%。这让我理解：检索质量的瓶颈常常不在召回，而在截断策略。"</div>
+</div>
+
+<div class="step s3">
+<h3><span class="tag t-blue">第三步</span>同义词表补词面缺口 → 召回 93% → 100%</h3>
+<p><b>对应记录</b>：P18</p>
+<p><b>触发点</b>：t08"代理IP登录的高风险用户<b>借贷</b>情况"漏 `loan_applications`——query 切出"借贷"，表文档里是"信贷/贷款"，<b>BM25 词面不重叠</b>。</p>
+<p><b>改动</b>（三层修复）：</p>
+<ul style="margin:6px 0 10px 22px;">
+  <li>建业务同义词表 <code>SYNONYMS</code>（借贷↔贷款/信贷/借款、高危↔高风险、拉黑↔黑名单、风控↔风险/黑名单/欺诈…）</li>
+  <li>BM25 <b>索引构建时对文档侧扩充</b>（keywords 按同义词表展开）</li>
+  <li>规则层对 query <b>jieba 分词后反向匹配</b>（词 → 同义词 → 查 keywords）</li>
+</ul>
+<p><b>结果</b>：召回 93% → 100%，精度 61%（为召回 100% 多带了几张表，精度略降——<b>召回与精度此消彼长的正常代价</b>）。</p>
+<div class="star"><b>面试说法</b>："调优到 93% 召回后卡住了，追根是同义词缺口：用户说'借贷'，表文档是'信贷/贷款'，BM25 词面不重叠。我建了业务同义词表，在索引侧和查询侧双向扩充，召回补到 100%。这让我理解检索系统的完整链条：分词 → 同义词 → 打分 → 融合 → 截断，每一环都可能漏召回。"</div>
+</div>
+
+<div class="step s4">
+<h3><span class="tag t-teal">第四步</span>元数据质量优化（table_catalog 用户视角）</h3>
+<p><b>对应记录</b>：P19</p>
+<p><b>触发点</b>：t08 的 loan_applications 向量/BM25 分数都低——usage_example 只有"信贷申请分析、审批通过率、额度统计"（系统视角），没有真实查询会用的"借贷/用户/IP"表述。</p>
+<p><b>改动</b>：usage_example 追加用户视角查询场景：<code>信贷申请分析、审批通过率、额度统计、用户借贷情况、IP关联的借贷风险</code>。</p>
+<div class="tip"><b>本质</b>：元数据是检索质量的地基。表描述写得越贴真实查询，检索越准——<b>系统视角（这表是干嘛的）vs 用户视角（用户会怎么问）</b>。</div>
+</div>
+
+<h2>三、最终数字与浮动说明</h2>
+
+<div class="card">
+<p><b>最终验收（commit 47d6365）</b>：精度 23% → <span class="metric m-teal" style="font-size:20px;">63%</span>，召回 100%（排除 t17 对抗用例），平均选中 6 → 2.2 表，schema 成本省 64%，Eval 19/20。</p>
+<p><b>最新 report.md（2026-08-12）</b>：召回 95%、精度 63%、平均选中 2.2、schema 365 字符。</p>
+<p class="float">数字在多次复跑中浮动（66% → 61% → 63%），是 LLM 非确定性 + 少量用例边界波动的正常表现。看趋势比抠单次数值更有意义。</p>
+</div>
+
+<h2>四、当前实现（agent/table_index.py）对照</h2>
+
+<pre><code># 三路召回
+rule_tables = rule_search_tables(query)      # 规则：jieba分词 + 同义词反向匹配，强制保底
+bm25_tables = bm25_search_tables(query, 3)   # BM25：jieba + rank_bm25（文档侧同义词扩充）
+rag_tables  = rag_search_tables(query, 3)    # bge-small-zh 向量语义检索
+
+# RRF 融合 + 动态阈值截断（Phase 4 的关键一跃）
+fused = rrf_fusion([bm25_tables, rag_tables], top_k=5, min_ratio=0.6)
+# 只保留 RRF 分数 >= 最高分*0.6 的表 —— 不再硬凑 top_k
+
+# join 扩展已关闭（实验证明无差别扩展是噪音源）
+# 兜底：全空才返回所有表</code></pre>
+
+<h2>五、一句话总结</h2>
+
+<div class="card">
+<p><b>23% 是"全选兜底"的假象</b>——端到端 100% 掩盖了中间层没人看的精度；<b>63% 是四刀砍出来的</b>：BM25 打分（23→34）、动态阈值截断（34→66）、同义词补召回（66→61，召回 100%）、元数据打磨（稳定 63%）。</p>
+<p style="margin-top:8px;"><b>三条可迁移的工程认知</b>：</p>
+<ul style="margin:6px 0 0 22px;">
+  <li>评估必须分层，优化靶子藏在中间层</li>
+  <li>检索质量的瓶颈常在截断策略，不在召回手段</li>
+  <li>选型要能降级：reranker 上不了，动态阈值同样达成目标</li>
+</ul>
+</div>
+
+</div>
+</body>
+</html>

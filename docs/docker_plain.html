@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大白话讲 Docker：这个项目里它到底做了什么</title>
+<style>
+  :root {
+    --bg:#ffffff; --surface:#f7f8fa; --border:#e3e6ea; --code-bg:#1e2430;
+    --text:#1f2329; --muted:#646a73; --blue:#185fa5; --blue-bg:#e6f1fb;
+    --amber:#854f0b; --amber-bg:#faf0da; --green:#3b6d11; --green-bg:#eaf3de;
+    --red:#a32d2d; --red-bg:#fcebeb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:32px 20px 60px;}
+  .wrap{max-width:900px;margin:0 auto;}
+  h1{font-size:26px;font-weight:700;margin-bottom:6px;}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:24px;}
+  h2{font-size:20px;font-weight:700;margin:36px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--blue-bg);}
+  h3{font-size:16px;font-weight:700;margin:20px 0 8px;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0 10px 24px;}
+  li{margin:6px 0;}
+  code{background:#f0f1f4;border-radius:4px;padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:13px;color:#b0281a;}
+  pre{background:var(--code-bg);color:#e6e9ef;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.7;margin:12px 0;font-family:Consolas,"Courier New",monospace;}
+  pre code{background:none;color:inherit;padding:0;}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 12px;text-align:left;vertical-align:top;}
+  th{background:var(--surface);font-weight:700;}
+  tr:nth-child(even) td{background:#fbfcfd;}
+  .callout{border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14px;}
+  .callout.blue{background:var(--blue-bg);border-left:4px solid var(--blue);}
+  .callout.amber{background:var(--amber-bg);border-left:4px solid #ba7517;}
+  .callout.green{background:var(--green-bg);border-left:4px solid var(--green);}
+  .callout.red{background:var(--red-bg);border-left:4px solid var(--red);}
+  .callout b{display:block;margin-bottom:4px;}
+  .line{display:flex;border-bottom:1px dashed #eee;padding:6px 0;font-family:Consolas,monospace;font-size:13px;}
+  .line .num{width:34px;color:#999;flex-shrink:0;}
+  .line .code{flex:1;color:#1f2329;white-space:pre-wrap;word-break:break-all;}
+  .line .note{width:46%;color:var(--blue);font-size:12.5px;font-family:inherit;padding-left:12px;border-left:2px solid var(--blue-bg);}
+  .line.hl{background:var(--amber-bg);border-radius:6px;border-bottom:none;margin:2px 0;padding:6px 4px;}
+  .line.hl .note{color:var(--amber);border-color:#ba7517;}
+  .diagram{background:#fbfcfe;border:1px solid var(--border);border-radius:12px;padding:10px;margin:16px 0;overflow-x:auto;}
+  .diagram svg{display:block;min-width:760px;}
+  .footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>大白话讲 Docker：这个项目里它到底做了什么</h1>
+<div class="sub">对照真实文件逐行讲 · risk-agent-demo-v2（docker-compose.yml / Dockerfile / .dockerignore）</div>
+
+<div class="callout blue">
+<b>一句话结论（没有任何术语版）</b>
+平时你要跑这个项目，得先在电脑上手动装 MySQL、装一堆 Python 库、再启动两个程序——换台机器全得重来。
+Docker 就是帮你把这些事<b>写成"安装说明书"（Dockerfile + compose 文件）</b>，以后任何机器只要装好 Docker，<b>一条命令</b>就自动完成全部安装和启动，而且和你的代码一起打包带走。它做的事用三个词概括：<b>配方 → 环境包 → 跑起来</b>。
+</div>
+
+<h2>0. 先记住三个比喻（后面全靠它）</h2>
+<table>
+<tr><th>Docker 术语</th><th>大白话比喻</th><th>在这个项目里</th></tr>
+<tr><td><b>镜像 image</b></td><td>一个"预制好的环境包"，像游戏地图包/安装好软件的虚拟机快照，<b>只读、可复制</b></td><td>一个装好 Python 3.13 + 全部依赖 + 项目代码的"完整运行环境包"</td></tr>
+<tr><td><b>容器 container</b></td><td>把环境包"跑起来"的实例，像一个<b>独立的迷你小电脑</b>，可以开机关机</td><td>跑起来的 agent-api、agent-ui、mysql 三个进程各自占一个容器</td></tr>
+<tr><td><b>docker compose</b></td><td>一张"启动清单"：要开哪几台小电脑、互相怎么连、数据存哪</td><td><code>docker compose up</code> 一条命令启动 MySQL + 后端 + 前端三台"小电脑"</td></tr>
+</table>
+
+<h2>1. 没有 Docker 时，你要手动做 5 件事（Docker 把这 5 件事自动化了）</h2>
+<ol>
+<li><b>装 MySQL</b>：去官网下载安装，配好 root 密码、字符集 utf8mb4</li>
+<li><b>建库建表</b>：执行 <code>data/generate_data.py</code> 建 10 张表 + 造数据</li>
+<li><b>建虚拟环境</b>：<code>python -m venv .venv</code>，再 <code>pip install -r requirements.txt</code> 装十几 GB 依赖</li>
+<li><b>启动后端</b>：<code>python api.py</code>（FastAPI，端口 8000）</li>
+<li><b>启动前端</b>：<code>python app.py</code>（Gradio，端口 7860）</li>
+</ol>
+<div class="callout green">
+<b>有 Docker 后：</b><code>docker compose up -d --build</code> —— 以上 5 件事全部自动完成（除了初始化数据的 2 条命令，见后面"坑 1"）。
+而且换任何一台电脑，同样的命令，跑出来<b>一模一样</b>——因为环境是打包在镜像里的，跟你电脑上装了什么无关。
+</div>
+
+<h2>2. 逐行看 docker-compose.yml —— 这张"启动清单"写了什么</h2>
+<p>这是项目根目录的 <code>docker-compose.yml</code> 全文（24 行），我按块拆开讲：</p>
+
+<h3>2.1 启动清单第 1 项：MySQL 小电脑（数据层）</h3>
+<pre><code>mysql:                                    # 给它起个名字，容器间用这个名字互相找
+  image: mysql:8.0                        # 用官方做好的 MySQL 8.0 环境包（不用自己装）
+  environment:
+    MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-root123}   # 设 root 密码，从 .env 读，没写就用 root123
+    MYSQL_DATABASE: risk_agent            # 容器第一次启动时自动创建这个数据库
+  ports:
+    - "3306:3306"                         # 把容器里的 3306 端口"借给"宿主机，本机也能连
+  volumes:
+    - mysql_data:/var/lib/mysql           # 数据存在宿主机上！容器删了，数据还在
+  command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci   # 强制中文编码
+</code></pre>
+<div class="line"><div class="num">4</div><div class="code">image: mysql:8.0</div><div class="note">大白话：不自己装 MySQL，直接从"镜像商店"拿一个别人做好并测试过的环境包</div></div>
+<div class="line"><div class="num">11</div><div class="code">"3306:3306"</div><div class="note">左边是宿主机端口，右边是容器内端口。翻译：把容器里 3306 的大门开到宿主机上</div></div>
+<div class="line hl"><div class="num">12</div><div class="code">mysql_data:/var/lib/mysql</div><div class="note">重点！数据库文件默认存在容器里，容器一删就没了；挂到宿主机后，容器随便删，数据都在</div></div>
+
+<h3>2.2 启动清单第 2 项：后端小电脑（FastAPI + Agent）</h3>
+<pre><code>agent-api:
+  build: .                                # 不是拿现成镜像，而是用 Dockerfile"现场做"一个
+  ports:
+    - "8000:8000"
+  environment:
+    - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}   # 把 .env 里的 Key 传进容器（不写死在镜像里）
+    - MYSQL_HOST=mysql                       # 关键！连数据库不写 localhost，写服务名 mysql
+    - MYSQL_PORT=3306
+    - MYSQL_USER=root
+    - MYSQL_PASSWORD=${MYSQL_PASSWORD:-root123}
+    - MYSQL_DATABASE=risk_agent
+    - HF_ENDPOINT=https://hf-mirror.com      # 模型下载走国内镜像
+  depends_on:
+    - mysql                                  # 先启动 mysql 再启动我（但只是顺序，不保证就绪）
+  restart: unless-stopped                    # 崩了自动重启
+</code></pre>
+<div class="line"><div class="num">17</div><div class="code">build: .</div><div class="note">"现场做"= 读根目录 Dockerfile 按配方构建，区别于上面 mysql 用现成的</div></div>
+<div class="line hl"><div class="num">23</div><div class="code">MYSQL_HOST=mysql</div><div class="note">容器是独立小电脑，各自有"门牌号"，compose 网络里 mysql 小电脑的名字就叫 mysql。所以代码里读环境变量拿到的是 "mysql" 而不是 "localhost"</div></div>
+
+<h3>2.3 启动清单第 3 项：前端小电脑（Gradio）</h3>
+<pre><code>agent-ui:
+  build: .                                # 同一个配方（同一个镜像）
+  ports:
+    - "7860:7860"
+  environment:
+    - API_URL=http://agent-api:8000/api/agent/query   # 前端调后端，同样用服务名 agent-api
+    - HF_ENDPOINT=https://hf-mirror.com
+  command: python app.py                  # 启动时执行 app.py（覆盖镜像默认的 api.py）
+  depends_on:
+    - agent-api
+</code></pre>
+<div class="line hl"><div class="num">42</div><div class="code">command: python app.py</div><div class="note">同一个镜像两种用法：后端容器跑 api.py，前端容器跑 app.py，只靠这一行切换</div></div>
+<div class="line hl"><div class="num">40</div><div class="code">API_URL=http://agent-api:8000</div><div class="note">app.py 里读环境变量 API_URL 决定调谁——容器里配成 http://agent-api:8000，本地跑就是 http://127.0.0.1:8000。同一份代码，两种环境，靠环境变量区分</div></div>
+
+<h2>3. 逐行看 Dockerfile —— 这张"安装说明书"写了什么</h2>
+<pre><code>FROM python:3.13-slim                     # ① 拿官方做好的 Python 3.13 精简环境包打底
+
+WORKDIR /app                              # ② 进入容器后默认在 /app 目录
+
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends \
+    build-essential \                     # ③ 装编译工具（chromadb 等库需要现场编译）
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .                   # ④ 先把依赖清单复制进来
+RUN pip install --no-cache-dir -r requirements.txt   # ⑤ 按清单装依赖（langgraph/chromadb/fastapi/gradio…）
+
+ENV HF_ENDPOINT=https://hf-mirror.com     # ⑥ 环境变量：模型下载走国内镜像
+
+COPY . .                                  # ⑦ 最后把项目代码复制进来
+
+EXPOSE 8000 7860                          # ⑧ 声明这两个端口（给使用者看的说明）
+CMD ["python", "api.py"]                  # ⑨ 容器启动后默认执行：python api.py
+</code></pre>
+
+<div class="callout amber">
+<b>④⑤ 这两行的顺序是故意设计的（缓存优化）</b>
+先把 <code>requirements.txt</code> 复制进去装依赖，<b>最后</b>才复制代码。<code>pip install</code> 很慢，但 Docker 会缓存"这一层"的结果——你改一行代码重新构建时，依赖不用重装，秒级完成。如果顺序反了（先 COPY 代码），改一行代码就要重装全部依赖，慢死。
+</div>
+
+<div class="callout green">
+<b>看 .dockerignore 就能明白镜像里"故意不放什么"</b>
+<pre> .venv/        ← 虚拟环境（几 GB），镜像里用 pip 装好的依赖替代它
+ chroma_db/    ← 本地向量库（容器里会重新生成，不复制旧的）
+ *.db          ← checkpoints.db / memory_store.db（会话记忆，不随镜像走）
+ .env          ← 密钥！绝不打进镜像，运行时才通过 environment 注入</pre>
+镜像保持小、干净、不泄密。
+</div>
+
+<h2>4. 把所有事串起来：docker 到底做了什么</h2>
+<div class="diagram">
+<svg viewBox="0 0 900 380" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<text x="30" y="26" font-size="15" font-weight="700" fill="#185fa5">一次 docker compose up 背后发生的事</text>
+
+<rect x="30" y="50" width="260" height="120" rx="12" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="160" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#0c447c">读配方</text>
+<text x="160" y="94" text-anchor="middle" font-size="12" fill="#185fa5">读 Dockerfile（怎么装环境）</text>
+<text x="160" y="112" text-anchor="middle" font-size="12" fill="#185fa5">读 compose（怎么编排服务）</text>
+<text x="160" y="130" text-anchor="middle" font-size="12" fill="#185fa5">读 .env（注入密钥）</text>
+
+<rect x="330" y="50" width="240" height="120" rx="12" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="450" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#0c447c">造环境包</text>
+<text x="450" y="94" text-anchor="middle" font-size="12" fill="#185fa5">Python 3.13 + pip 依赖</text>
+<text x="450" y="112" text-anchor="middle" font-size="12" fill="#185fa5">+ 项目代码 → 镜像</text>
+<text x="450" y="130" text-anchor="middle" font-size="12" fill="#185fa5">mysql 用现成的 mysql:8.0</text>
+
+<rect x="610" y="50" width="260" height="120" rx="12" fill="#e6f1fb" stroke="#185fa5" stroke-width="0.5"/>
+<text x="740" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#0c447c">跑起来</text>
+<text x="740" y="94" text-anchor="middle" font-size="12" fill="#185fa5">3 个容器启动</text>
+<text x="740" y="112" text-anchor="middle" font-size="12" fill="#185fa5">内部网络互通（服务名互访）</text>
+<text x="740" y="130" text-anchor="middle" font-size="12" fill="#185fa5">数据挂到宿主机卷</text>
+
+<line x1="294" y1="110" x2="326" y2="110" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="574" y1="110" x2="606" y2="110" stroke="#5f5e5a" stroke-width="1.5" marker-end="url(#ar)"/>
+
+<rect x="30" y="210" width="420" height="130" rx="12" fill="#f1efe8" stroke="#b4b2a9" stroke-width="0.5"/>
+<text x="50" y="232" font-size="13" font-weight="700" fill="#444441">容器是"迷你小电脑"，里面有什么</text>
+<text x="50" y="256" font-size="12" fill="#5f5e5a">· 自己的 Python / 依赖 / 代码（和宿主机完全隔离）</text>
+<text x="50" y="276" font-size="12" fill="#5f5e5a">· 自己的端口、环境变量</text>
+<text x="50" y="296" font-size="12" fill="#5f5e5a">· 容器间用服务名通信：agent-api → mysql</text>
+<text x="50" y="316" font-size="12" fill="#5f5e5a">· 默认不带数据，数据放挂载的卷里</text>
+
+<rect x="480" y="210" width="390" height="130" rx="12" fill="#faf0da" stroke="#ba7517" stroke-width="0.5"/>
+<text x="500" y="232" font-size="13" font-weight="700" fill="#854f0b">docker 没替你做的（边界）</text>
+<text x="500" y="256" font-size="12" fill="#854f0b">· 建表 + 造数据：要手动 exec 跑 generate_data</text>
+<text x="500" y="276" font-size="12" fill="#854f0b">· 向量库/记忆/缓存：没挂卷，容器重建即丢</text>
+<text x="500" y="296" font-size="12" fill="#854f0b">· MCP 双 server：没容器化，容器版跑直连模式</text>
+<text x="500" y="316" font-size="12" fill="#854f0b">· bge 模型：容器内无缓存，首次在线下载</text>
+</svg>
+</div>
+
+<h2>5. 回到你的代码：环境变量是"容器和本地共用一套代码"的关键</h2>
+<p>看 <code>agent/config.py</code> 第 8 行——所有配置都是从环境变量读的：</p>
+<pre><code>class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    deepseek_api_key: str = ""
+    mysql_host: str = "localhost"     # 本地跑时是 localhost
+    mysql_port: int = 3306
+    ...
+</code></pre>
+<p>本地跑：<code>mysql_host</code> 读默认值 <code>localhost</code>；容器里：compose 注入 <code>MYSQL_HOST=mysql</code>，pydantic-settings 自动识别成 <code>mysql_host="mysql"</code>。<b>同一份代码、同一个 Settings 类，两种环境零改动</b>——这就是为什么配置要外部化（12-factor），也是 Docker 能"原样复现"的前提。</p>
+
+<h2>6. 三个常见坑（如果你真去跑容器版）</h2>
+<div class="callout red">
+<b>坑 1：up 之后表不存在</b>
+compose 只建了库（<code>MYSQL_DATABASE</code>），<b>没有建表</b>。必须手动补两条命令：
+<pre><code>docker compose exec agent-api python -m data.generate_data   # 建表 + 造数据
+docker compose exec agent-api python -m agent.table_index    # 向量化表结构</code></pre>
+</div>
+<div class="callout amber">
+<b>坑 2：改代码后要重新构建，不是重启</b>
+<code>docker compose restart</code> 只是重启进程，不会拿到你的新代码。改了代码要 <code>docker compose up -d --build</code> 重新"按配方做镜像"。
+</div>
+<div class="callout amber">
+<b>坑 3：容器里查不到你本地的 chroma_db / checkpoints.db</b>
+这些文件被 .dockerignore 排除、也没挂卷，容器是"干净的"，里面没有你本地积累的向量索引和会话记忆。想保留就把它们挂载进容器（compose 加 volumes）。
+</div>
+
+<div class="footer">
+大白话版 · 基于项目内真实文件逐行对照 · 2026-08-13 · 建议配合 docker_explained.html（工程版）一起看
+</div>
+</div>
+</body>
+</html>

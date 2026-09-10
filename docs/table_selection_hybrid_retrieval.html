@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表选择混合检索全链路详解 · 规则 + BM25 + 向量</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#646a73;
+    --line:#e5e6eb; --brand:#2563eb; --brand-bg:#eef4ff;
+    --green:#16a34a; --green-bg:#ecfdf3;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --red:#dc2626; --red-bg:#fef2f2;
+    --purple:#7c3aed; --purple-bg:#f5f3ff;
+    --teal:#0d9488; --teal-bg:#f0fdfa;
+    --blue:#185fa5;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif; line-height:1.75; padding:32px 16px;}
+  .wrap{max-width:980px; margin:0 auto;}
+  .hero{background:linear-gradient(135deg,#0c447c,#2563eb); color:#fff; border-radius:16px; padding:34px 38px; margin-bottom:26px;}
+  .hero h1{font-size:25px; font-weight:700; margin-bottom:10px;}
+  .hero p{opacity:.93; font-size:14.5px;}
+  .hero .tag{display:inline-block; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:20px; padding:2px 12px; font-size:12.5px; margin-top:12px; margin-right:8px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px 28px; margin-bottom:20px;}
+  .card h2{font-size:18px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px;}
+  .card h2 .no{background:var(--brand); color:#fff; width:26px; height:26px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;}
+  .card h3{font-size:15px; margin:20px 0 8px; color:var(--brand);}
+  .card .lead{color:var(--sub); font-size:14px; margin-bottom:12px;}
+  code{background:#f0f1f3; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-family:Consolas,Monaco,monospace; font-size:12.5px; color:#c2410c;}
+  pre{background:#0f172a; color:#e2e8f0; border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:12.5px; line-height:1.65; margin:10px 0;}
+  pre code{background:none; border:none; color:inherit; padding:0;}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:13px;}
+  th{background:#f2f4f7; text-align:left; padding:8px 12px; border:1px solid var(--line); font-weight:600; white-space:nowrap;}
+  td{padding:8px 12px; border:1px solid var(--line); vertical-align:top;}
+  tr:hover td{background:#fafbfc;}
+  .pill{display:inline-block; border-radius:20px; padding:1px 10px; font-size:12px; font-weight:600; white-space:nowrap;}
+  .p-blue{background:var(--brand-bg); color:var(--brand);}
+  .p-green{background:var(--green-bg); color:var(--green);}
+  .p-amber{background:var(--amber-bg); color:var(--amber);}
+  .p-red{background:var(--red-bg); color:var(--red);}
+  .p-purple{background:var(--purple-bg); color:var(--purple);}
+  .p-teal{background:var(--teal-bg); color:var(--teal);}
+  .tip{background:var(--amber-bg); border:1px solid #fde68a; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .tip strong{color:var(--amber);}
+  .ok{background:var(--green-bg); border:1px solid #bbe6c5; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .ok strong{color:var(--green);}
+  .warn{background:var(--red-bg); border:1px solid #f3c1c1; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .warn strong{color:var(--red);}
+  .flow{background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; overflow-x:auto;}
+  .kv{display:grid; grid-template-columns:auto 1fr; gap:4px 16px; font-size:13.5px; margin:10px 0;}
+  .kv .k{color:var(--blue); font-weight:600; white-space:nowrap;}
+  .mono{font-family:Consolas,Monaco,monospace;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media (max-width:760px){.grid2{grid-template-columns:1fr;}}
+  .footer{color:var(--sub); font-size:12.5px; text-align:center; margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <h1>🔍 表选择（select_tables）混合检索全链路详解</h1>
+    <p>一个中文问题进来，怎么从 10 张表里挑出"真正相关"的 1~3 张？<br>规则 + BM25 + 向量三路召回 → RRF 投票融合 → 动态阈值砍噪音 → 规则保底兜住 —— 每一步都用你的真实代码和真实运行数字讲透。</p>
+    <div>
+      <span class="tag">agent/table_index.py</span>
+      <span class="tag">jieba + rank_bm25</span>
+      <span class="tag">bge-small-zh + ChromaDB</span>
+      <span class="tag">RRF 1/(60+rank)</span>
+    </div>
+  </div>
+
+  <!-- ============ 0. 全景 ============ -->
+  <div class="card">
+    <h2><span class="no">0</span>全景：一条 5 步流水线</h2>
+    <p class="lead">白话版：你问"被拉黑的商户结算金额"，系统不是直接拿关键词去匹配表名，而是派了三路人马分头找，再把结果汇总。</p>
+    <div class="flow">
+      <svg viewBox="0 0 680 560" width="100%" role="img" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, sans-serif">
+        <title>表选择混合检索五步流程</title>
+        <desc>用户查询经规则/BM25/向量三路召回，RRF 融合，动态阈值截断，规则保底合并，输出候选表和 schema</desc>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <g font-size="14" font-weight="500" text-anchor="middle">
+          <rect x="230" y="30" width="220" height="44" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="340" y="52" fill="#0C447C" dominant-baseline="central">用户查询（中文问题）</text>
+        </g>
+        <line x1="340" y1="74" x2="340" y2="104" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="352" y="92" font-size="11.5" fill="#5F5E5A">三路并行</text>
+
+        <g font-size="13.5" font-weight="500" text-anchor="middle">
+          <rect x="50" y="108" width="176" height="58" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="138" y="130" fill="#0C447C" dominant-baseline="central">① 规则层</text>
+          <text x="138" y="148" font-size="11.5" font-weight="400" fill="#185FA5" dominant-baseline="central">关键词字典 · 确定性</text>
+          <rect x="252" y="108" width="176" height="58" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+          <text x="340" y="130" fill="#04342C" dominant-baseline="central">② BM25 词法</text>
+          <text x="340" y="148" font-size="11.5" font-weight="400" fill="#0F6E56" dominant-baseline="central">词频打分 · jieba 分词</text>
+          <rect x="454" y="108" width="176" height="58" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+          <text x="542" y="130" fill="#26215C" dominant-baseline="central">③ 向量语义</text>
+          <text x="542" y="148" font-size="11.5" font-weight="400" fill="#534AB7" dominant-baseline="central">bge-small-zh · cosine</text>
+        </g>
+        <path d="M138 166 L138 208 L320 208 L320 224" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <path d="M340 166 L340 224" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <path d="M542 166 L542 208 L360 208 L360 224" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <g font-size="13.5" font-weight="500" text-anchor="middle">
+          <rect x="170" y="228" width="340" height="54" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+          <text x="340" y="248" fill="#412402" dominant-baseline="central">④ RRF 融合（投票合并）</text>
+          <text x="340" y="266" font-size="11.5" font-weight="400" fill="#854F0B" dominant-baseline="central">sum(1/(60+rank)) · 两路共识 ≈ 2 倍分</text>
+        </g>
+        <line x1="340" y1="282" x2="340" y2="308" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <g font-size="13.5" font-weight="500" text-anchor="middle">
+          <rect x="170" y="312" width="340" height="54" rx="8" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/>
+          <text x="340" y="332" fill="#501313" dominant-baseline="central">⑤ 动态阈值截断</text>
+          <text x="340" y="350" font-size="11.5" font-weight="400" fill="#A32D2D" dominant-baseline="central">max × 0.6 划线 · 砍掉单路独苗噪音</text>
+        </g>
+        <line x1="340" y1="366" x2="340" y2="392" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <g font-size="13.5" font-weight="500" text-anchor="middle">
+          <rect x="170" y="396" width="340" height="54" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+          <text x="340" y="416" fill="#04342C" dominant-baseline="central">⑥ 规则保底合并（去重并集）</text>
+          <text x="340" y="434" font-size="11.5" font-weight="400" fill="#0F6E56" dominant-baseline="central">规则命中直接保留 · 不参与打分</text>
+        </g>
+        <line x1="340" y1="450" x2="340" y2="476" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <g font-size="13.5" font-weight="500" text-anchor="middle">
+          <rect x="170" y="480" width="340" height="54" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+          <text x="340" y="500" fill="#0C447C" dominant-baseline="central">输出：候选表 + schema + join_keys</text>
+          <text x="340" y="518" font-size="11.5" font-weight="400" fill="#185FA5" dominant-baseline="central">喂给 generate_sql 节点写 SQL</text>
+        </g>
+
+        <g font-size="12" fill="#444441">
+          <rect x="60" y="0" width="0" height="0"/>
+        </g>
+      </svg>
+    </div>
+    <p style="font-size:13.5px;color:var(--sub);margin-top:10px;">对应代码：<code>select_tables()</code>（table_index.py 第 360-402 行），全文只有 43 行，但每一行背后都是一次 Eval 实验踩坑换来的。</p>
+  </div>
+
+  <!-- ============ 1. 为什么三路 ============ -->
+  <div class="card">
+    <h2><span class="no">1</span>为什么是三路？单枪匹马都会翻车</h2>
+    <p class="lead">三路召回不是炫技，是三个单兵都有致命短板，两两之间恰好互补。你项目的 Eval 演进史就是证据：V1 只有子串匹配，精度 23%；Phase 4 引入 BM25+向量+RRF，才到 63%。</p>
+    <table>
+      <tr><th>方法</th><th>白话原理</th><th>致命短板（实测证据）</th><th>谁来补</th></tr>
+      <tr>
+        <td><span class="pill p-blue">子串匹配 / 规则</span></td>
+        <td>问题里有没有"表关键词字典"里的词，有就命中</td>
+        <td>换皮不换心：用户说<b>"借贷"</b>，表文档写<b>"信贷/贷款"</b>，词面对不上就漏表（Eval 实测漏 t08）</td>
+        <td>同义词扩展 + 向量语义</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-teal">BM25</span></td>
+        <td>把问题和表文档都分词，按词频打分排序</td>
+        <td>本质还是<b>词面匹配</b>：不同写法、近义词依然救不了；且对 10 张短文档，分数区分度有限</td>
+        <td>文档侧同义词扩展 + 向量语义</td>
+      </tr>
+      <tr>
+        <td><span class="pill p-purple">向量检索</span></td>
+        <td>把问题和每张表的描述都变成向量，算余弦距离</td>
+        <td>语义懂了，但<b>区分度太差</b>：实测 10 张表距离全挤在 0.16~0.32 之间，单独用会"全都像"</td>
+        <td>RRF 融合里只占一票</td>
+      </tr>
+    </table>
+    <div class="tip"><strong>核心思想：</strong>三路人马各自独立犯错，但<b>犯的错不一样</b>。RRF 融合的本质就是"谁被两路同时看上，谁才是真相关"——单路独苗大概率是某一路的错觉。</div>
+  </div>
+
+  <!-- ============ 2. 主函数 ============ -->
+  <div class="card">
+    <h2><span class="no">2</span>主函数 select_tables()：43 行串起全部</h2>
+    <pre><code>def select_tables(query, top_k=3):
+    # ① 三路召回（并行拉取，互不依赖）
+    rule_tables = rule_search_tables(query)        # 规则层：确定性保底
+    bm25_tables = bm25_search_tables(query, top_k) # BM25：词法打分
+    rag_tables  = rag_search_tables(query, top_k)  # 向量：语义距离
+
+    # ② RRF 融合：只有 BM25 + 向量两路参与打分
+    #    （规则层不参与！因为它含"欺诈/金额"这类泛词，参与会把噪音表置顶）
+    fused = rrf_fusion([bm25_tables, rag_tables], top_k=top_k+2, min_ratio=0.6)
+
+    # ③ 规则保底合并：规则命中的表直接并进去，不经过阈值
+    base_tables = list(dict.fromkeys(rule_tables + fused))
+
+    if not base_tables:                      # ④ 兜底：啥都没选上就全给
+        base_tables = [s["table_name"] for s in get_all_table_schemas()]
+
+    # ⑤ 查 schema + join_keys，返回给 SQL 生成节点
+    ...
+    return all_tables, schemas, join_keys_map</code></pre>
+    <div class="kv">
+      <span class="k">① 三路召回</span><span>规则（命中就保底）/ BM25（词法）/ 向量（语义），各管一摊</span>
+      <span class="k">② 只有两路打分</span><span>规则层"双刃剑"：确定性高但泛词误伤——参与打分会把"欺诈"命中的 blacklist 置顶，所以只当保底，不当评委</span>
+      <span class="k">③ 并集去重</span><span>dict.fromkeys 保持顺序 + 去重</span>
+      <span class="k">④ 全表兜底</span><span>极端情况（比如问题太抽象）宁可全给，让 LLM 自己挑，也别漏表</span>
+      <span class="k">⑤ 输出</span><span>返回 (表列表, schema字典, join_keys字典)，下游 generate_sql 直接消费</span>
+    </div>
+  </div>
+
+  <!-- ============ 3. 规则层 ============ -->
+  <div class="card">
+    <h2><span class="no">3</span>第一路：规则层 rule_search_tables()——查字典，但要会"同义词联想"</h2>
+
+    <h3>3.1 白话</h3>
+    <p style="font-size:14px;">把问题拆成词，每个词再扩展出同义词（"借贷"→"贷款/信贷/借款/放款"），然后拿这些词去和每张表的 <code>keywords</code> 字典比对——只要关键词被任何一个词"包含"，这张表就命中。命中了就直接保底，不参与打分。</p>
+
+    <h3>3.2 真实代码（table_index.py 203-233 行）</h3>
+    <pre><code>def rule_search_tables(query):
+    ...
+    matched = []
+    query_lower = query.lower()
+    query_terms = [query_lower]                        # ① 原文整体算一个词
+    for token in jieba.lcut(query_lower):              # ② jieba 分词
+        if token:
+            query_terms.append(token)
+            query_terms.extend(SYNONYMS.get(token, []))# ③ 每个词扩展同义词
+    for row in rows:                                   # ④ 逐表逐关键词比对
+        for kw in keyword_list:
+            if kw and any(kw in qt for qt in query_terms):
+                matched.append(table_name); break</code></pre>
+
+    <h3>3.3 同义词是 P18 的救命补丁</h3>
+    <div class="ok"><strong>实测案例（"代理IP登录的用户借贷情况"）：</strong>用户说"借贷"，表 loan_applications 的关键词是"信贷,贷款,申请…"——词面完全不重叠。没有同义词表时这表漏选（动态阈值版召回掉到 93%）；加了同义词后，jieba 切出"借贷"→ 扩展出"贷款""信贷" → 命中。<b>这正是召回从 93% 回到 100% 的那一行代码。</b></div>
+
+    <h3>3.4 实测：规则层三道题命中明细</h3>
+    <table>
+      <tr><th>问题</th><th>分词+同义词扩展</th><th>命中（关键词←被哪个词包含）</th></tr>
+      <tr>
+        <td>上月欺诈交易有多少笔</td>
+        <td>上月/欺诈/交易/多少/笔</td>
+        <td><b>blacklist</b>（欺诈←欺诈）· <b>transactions</b>（交易←交易）</td>
+      </tr>
+      <tr>
+        <td>被拉黑的商户结算金额</td>
+        <td>被/拉/黑/商户/结算/金额</td>
+        <td><b>blacklist</b>（拉黑←拉黑）· <b>merchant_settlements</b>（结算←结算）· <b>merchants</b>（商户←商户）· <b>transactions</b>（金额←金额 ⚠噪音）</td>
+      </tr>
+      <tr>
+        <td>代理IP登录的用户借贷情况</td>
+        <td>代理/IP/登录/用户/借贷→贷款,信贷,借款,放款</td>
+        <td><b>ip_records</b>（代理←代理）· <b>loan_applications</b>（信贷←同义词"信贷"）· <b>users</b>（用户←用户）</td>
+      </tr>
+    </table>
+    <div class="warn"><strong>规则层的代价：</strong>第二题里 transactions 因为"金额"这个<b>泛词</b>被误命中——金额谁都有。这正是它不参与 RRF 打分的原因（见第 2 节 ②），但保底合并时它还是会被带进来。这个噪音怎么处理？靠 SQL 生成时 schema 注入 + Reflexion 自愈兜底。</div>
+  </div>
+
+  <!-- ============ 4. BM25 ============ -->
+  <div class="card">
+    <h2><span class="no">4</span>第二路：BM25 词法检索——比子串匹配聪明的词频打分</h2>
+
+    <h3>4.1 白话</h3>
+    <p style="font-size:14px;">BM25 是搜索引擎的老牌排序算法。它给"问题和表文档"都做分词，然后回答一个问题：<b>这张表的描述里，问题中的词出现得多不多、够不够"稀有"？</b>出现得多 → 分数高；而且某个词在所有表里越少见（比如"欺诈"只有 transactions 有），它越值钱（IDF 逆文档频率）。</p>
+
+    <h3>4.2 公式白话拆解（不用背，理解思想）</h3>
+    <div class="flow" style="text-align:center; font-family:Consolas,monospace; font-size:14.5px; padding:14px;">
+      BM25(q, d) = Σ IDF(w) × <span style="color:var(--red)">tf(w,d)×(k1+1)</span> / <span style="color:var(--blue)">tf(w,d) + k1×(1−b+b×|d|/avgdl)</span>
+    </div>
+    <div class="kv">
+      <span class="k">tf(w,d)</span><span>词 w 在表描述里出现几次（词频）——出现越多越相关</span>
+      <span class="k">IDF(w)</span><span>这个词在"所有表描述"里有多稀有——越稀有越有区分力（"欺诈"比"用户"值钱）</span>
+      <span class="k">k1, b</span><span>经验常数（k1=1.5, b=0.75）：控制词频收益的饱和速度、以及长文档惩罚</span>
+      <span class="k">|d|/avgdl</span><span>表描述相对平均长度的比——描述越长，每个词的分摊越小</span>
+    </div>
+
+    <h3>4.3 你的代码里 BM25 的"文档"长什么样（table_index.py 242-276 行）</h3>
+    <p style="font-size:14px;color:var(--sub);">关键设计：<b>文档侧也做同义词扩展</b>——把 keywords 里的"信贷"扩展出"借贷/贷款"，让"借贷"能在 BM25 里命中。这是 query 侧（规则层）和 doc 侧（BM25）双管齐下。</p>
+    <pre><code>def _ensure_bm25_index():
+    def expand_synonyms(text):        # 文档侧同义词扩展
+        parts = []
+        for token in text.split():
+            parts.append(token)
+            parts.extend(SYNONYMS.get(token, []))   # 信贷 → 借贷/贷款…
+        return " ".join(parts)
+
+    text = f"{table_name} {business_domain} {expand_synonyms(keywords)} {usage_example}"
+    tokens = jieba.lcut(text)          # 每张表 → 一个分词文档
+    _bm25_index = BM25Okapi(corpus)    # 10 个文档建索引，全内存懒加载</code></pre>
+
+    <h3>4.4 实测：BM25 全量分数（10 张表谁高谁低）</h3>
+    <table>
+      <tr><th>问题</th><th>查询分词</th><th>分数排序（>0 才算命中）</th><th>top3 入选</th></tr>
+      <tr>
+        <td>上月欺诈交易有多少笔</td>
+        <td>上/月/欺诈/交易/有/多少/笔</td>
+        <td>transactions <b>3.98</b> · merchants 1.34 · blacklist 1.25 · 其余 0</td>
+        <td>transactions, merchants, blacklist</td>
+      </tr>
+      <tr>
+        <td>被拉黑的商户结算金额</td>
+        <td>被/拉/黑/商户/结算/金额</td>
+        <td>merchant_settlements <b>3.22</b> · transactions 2.94 · merchants 2.78 · loan_applications 1.38</td>
+        <td>merchant_settlements, transactions, merchants</td>
+      </tr>
+      <tr>
+        <td>代理IP登录的用户借贷情况</td>
+        <td>代理/IP/登录/用户/借贷/情况</td>
+        <td>loan_applications <b>7.49</b> · ip_records 6.43 · users 2.14 · risk_events 1.23</td>
+        <td>loan_applications, ip_records, users</td>
+      </tr>
+    </table>
+    <div class="tip"><strong>看第三题的 7.49：</strong>"借贷"经过文档侧同义词扩展后，和 loan_applications 里的"信贷/贷款"全撞上了，分数碾压——这就是同义词补丁在 BM25 里的直接体现。</div>
+  </div>
+
+  <!-- ============ 5. 向量层 ============ -->
+  <div class="card">
+    <h2><span class="no">5</span>第三路：向量语义检索——用 bge-small-zh 把"意思"变成数字</h2>
+
+    <h3>5.1 白话</h3>
+    <p style="font-size:14px;">BM25 还在比"字面"，向量直接比"意思"。流程：启动时把每张表的信息拼成一段描述，用 <b>bge-small-zh</b>（阿里开源的 24M 参数中文向量模型）转成一个 512 维向量，存进 <b>ChromaDB</b>（向量数据库）。查询时把问题也转成向量，算它和 10 个表向量的<b>余弦距离</b>（0 = 方向完全一致，越小越像）。</p>
+
+    <h3>5.2 每张表向量化时的"描述文档"（table_index.py 176-187 行）</h3>
+    <pre><code>doc = (
+    f"表名:{table_name} 业务域:{business_domain} "
+    f"字段:{columns_desc} 用途:{usage_example} "
+    f"关键词:{keywords} 关联关系:{join_keys}"
+)   # 六段信息拼一个文档 → 向量化 → ChromaDB 存 10 条</code></pre>
+
+    <h3>5.3 实测：cosine 距离（10 张表全量，越小越像）</h3>
+    <table>
+      <tr><th>问题</th><th>距离排序（前 5）</th><th>top3 入选</th></tr>
+      <tr>
+        <td>上月欺诈交易有多少笔</td>
+        <td>transactions <b>0.246</b> · loan_applications 0.282 · merchant_settlements 0.290 · merchants 0.299 · risk_events 0.303</td>
+        <td>transactions, loan_applications, merchant_settlements</td>
+      </tr>
+      <tr>
+        <td>被拉黑的商户结算金额</td>
+        <td>blacklist <b>0.239</b> · merchant_settlements 0.245 · loan_applications 0.248 · transactions 0.257 · merchants 0.261</td>
+        <td>blacklist, merchant_settlements, loan_applications</td>
+      </tr>
+      <tr>
+        <td>代理IP登录的用户借贷情况</td>
+        <td>ip_records <b>0.164</b> · loan_applications 0.205 · users 0.209 · devices 0.222 · risk_events 0.235</td>
+        <td>ip_records, loan_applications, users</td>
+      </tr>
+    </table>
+    <div class="warn"><strong>向量的致命伤（实测看得见）：</strong>看第一题——前 3 名里混进 loan_applications（信贷表）和 merchant_settlements（结算表），因为它"语义上"和"欺诈交易"沾边。再看全表距离：最像 0.246、最不像 0.32，<b>10 张表全挤在 0.25±0.04 的窄带里</b>，单独用向量 = 几乎全选中。所以向量只能当一票，不能当裁判。</div>
+  </div>
+
+  <!-- ============ 6. RRF 融合 ============ -->
+  <div class="card">
+    <h2><span class="no">6</span>第四步：RRF 融合——"名次投票"，两路共识 = 双倍分</h2>
+
+    <h3>6.1 白话</h3>
+    <p style="font-size:14px;">RRF（Reciprocal Rank Fusion，倒数排名融合）不问"你打了几分"，只问"你排第几"。每张表每被某一路排在第 <b>rank</b> 名，就给它 <code>1/(60+rank)</code> 票：第 1 名 ≈ 0.0167 票，第 2 名 ≈ 0.0164 票……名次差一点，票差很小，<b>关键是一张表被两路都排进前 3，票就翻倍</b>。</p>
+
+    <h3>6.2 公式与代码（table_index.py 296-321 行）</h3>
+    <pre><code>RRF_K = 60  # 平滑常数：让第1名和第10名的分数别差太远（工业界惯例值）
+
+for ranked in ranked_lists:               # 对每一路
+    for rank, item in enumerate(ranked):  # 对这张表的名次
+        scores[item] += 1.0 / (RRF_K + rank)   # 第0名=1/60, 第1名=1/61…</code></pre>
+    <div class="kv">
+      <span class="k">为什么 K=60</span><span>让"名次"的权重温和衰减：1/60≈0.0167 vs 1/69≈0.0145，差 13%；如果 K=1，第1名 1.0 vs 第2名 0.5，差 100%，排名波动会把结果带偏</span>
+      <span class="k">只比名次不比分数</span><span>BM25 的 7.49 和向量的 0.164 量纲完全不同，没法直接相加——RRF 用名次统一了量纲</span>
+    </div>
+
+    <h3>6.3 实测：RRF 分数明细（三道题）</h3>
+    <table>
+      <tr><th>问题</th><th>表</th><th>RRF 分数</th><th>票来自哪里</th></tr>
+      <tr>
+        <td rowspan="5">上月欺诈交易有多少笔</td>
+        <td><b>transactions</b></td><td><b>0.0333</b> 🏆</td><td>BM25#1 (0.0167) + RAG#1 (0.0167)</td>
+      </tr>
+      <tr><td>merchants</td><td>0.0164</td><td>仅 BM25#2</td></tr>
+      <tr><td>loan_applications</td><td>0.0164</td><td>仅 RAG#2</td></tr>
+      <tr><td>blacklist</td><td>0.0161</td><td>仅 BM25#3</td></tr>
+      <tr><td>merchant_settlements</td><td>0.0161</td><td>仅 RAG#3</td></tr>
+      <tr>
+        <td rowspan="5">被拉黑的商户结算金额</td>
+        <td><b>merchant_settlements</b></td><td><b>0.0331</b> 🏆</td><td>BM25#1 (0.0167) + RAG#2 (0.0164)</td>
+      </tr>
+      <tr><td>blacklist</td><td>0.0167</td><td>仅 RAG#1</td></tr>
+      <tr><td>transactions</td><td>0.0164</td><td>仅 BM25#2</td></tr>
+      <tr><td>merchants</td><td>0.0161</td><td>仅 BM25#3</td></tr>
+      <tr><td>loan_applications</td><td>0.0161</td><td>仅 RAG#3</td></tr>
+      <tr>
+        <td rowspan="3">代理IP登录的用户借贷情况</td>
+        <td><b>loan_applications</b></td><td><b>0.0331</b> 🏆</td><td>BM25#1 (0.0167) + RAG#2 (0.0164)</td>
+      </tr>
+      <tr><td><b>ip_records</b></td><td><b>0.0331</b> 🏆</td><td>BM25#2 (0.0164) + RAG#1 (0.0167)</td></tr>
+      <tr><td><b>users</b></td><td><b>0.0323</b></td><td>BM25#3 (0.0161) + RAG#3 (0.0161)</td></tr>
+    </table>
+    <div class="ok"><strong>看懂这张表就懂了 RRF：</strong>凡是分数 ~0.033（两路共识）的都是正确答案；凡是 ~0.016（单路独苗）的都是陪跑。第三题三张表全部两路共识（0.032~0.033）——因为那题三路本来就一致，所以一张不漏全留。</div>
+  </div>
+
+  <!-- ============ 7. 动态阈值 ============ -->
+  <div class="card">
+    <h2><span class="no">7</span>第五步：动态阈值截断——max×0.6 划线，线以下是噪音</h2>
+
+    <h3>7.1 白话</h3>
+    <p style="font-size:14px;">RRF 分数有天然的"阶梯断层"：单路独苗 ≈ 0.016，两路共识 ≈ 0.033（恰好两倍）。所以拿最高分 × 0.6 ≈ 0.020，<b>恰好卡在 0.016 和 0.033 中间</b>——线以上的留下（共识），线以下的砍掉（独苗）。"动态"的意思是线跟着最高分走，题目不同、最高分不同、保留数量自动变化。</p>
+
+    <h3>7.2 代码（table_index.py 313-321 行）</h3>
+    <pre><code>max_score = ordered[0][1]              # 最高分
+threshold = max_score * min_ratio       # 划线：最高分 × 0.6
+kept = [t for t, s in ordered if s >= threshold]  # 线以上的全要
+if not kept: kept = [ordered[0][0]]     # 保底至少 1 张
+return kept[:top_k]                     # 上限保护</code></pre>
+
+    <h3>7.3 实测：划线过程</h3>
+    <table>
+      <tr><th>问题</th><th>max_score</th><th>阈值 (×0.6)</th><th>保留（≥阈值）</th><th>被砍（单路独苗）</th></tr>
+      <tr>
+        <td>上月欺诈交易有多少笔</td><td>0.0333</td><td>0.0200</td><td>transactions ✅</td>
+        <td>merchants(0.0164) · loan_applications(0.0164) · blacklist(0.0161) · merchant_settlements(0.0161)</td>
+      </tr>
+      <tr>
+        <td>被拉黑的商户结算金额</td><td>0.0331</td><td>0.0198</td><td>merchant_settlements ✅</td>
+        <td>blacklist(0.0167) · transactions(0.0164) · merchants(0.0161) · loan_applications(0.0161)</td>
+      </tr>
+      <tr>
+        <td>代理IP登录的用户借贷情况</td><td>0.0331</td><td>0.0198</td><td>loan_applications · ip_records · users（三张全留）</td>
+        <td>无（三路共识，无独苗）</td>
+      </tr>
+    </table>
+    <div class="warn"><strong>阈值不是万能的（反例）：</strong>第二题里 loan_applications 被两路同时排进前 3（BM25#2 + RAG#3 = 0.0325 附近？不，实测它只被 RAG#3 命中 0.0161 被砍了）——真正的反例是 transactions：BM25 给了它第 2（0.0164），虽然被阈值砍掉，但<b>规则层因为它含"金额"把它保底带回来了</b>。所以动态阈值管 precision，规则保底偶尔拖 precision 后腿——两者互相制衡，最终靠 Eval 调参数找平衡。</div>
+  </div>
+
+  <!-- ============ 8. 完整链路回放 ============ -->
+  <div class="card">
+    <h2><span class="no">8</span>三道题完整链路回放（真实运行输出）</h2>
+    <p class="lead">以下是 2026-08-24 在本机实际运行 select_tables 的完整中间输出，与最终 Eval 数字（精度 63% / 召回 100% / 平均选中 2.2 张）互相印证。</p>
+
+    <h3>8.1 「上月欺诈交易有多少笔」→ 输出 [blacklist, transactions]</h3>
+    <pre><code>规则层:  blacklist(欺诈←欺诈) + transactions(交易←交易)
+BM25:    transactions 3.98 | merchants 1.34 | blacklist 1.25
+向量:    transactions 0.246 | loan_applications 0.282 | merchant_settlements 0.290
+RRF:     transactions 0.0333(两路共识🏆) | 其余 0.016~0.0164
+阈值:    max 0.0333 × 0.6 = 0.0200 → 仅保留 transactions
+合并:    规则保底 blacklist + fused transactions → [blacklist, transactions] ✅</code></pre>
+
+    <h3>8.2 「被拉黑的商户结算金额」→ 输出 [blacklist, merchant_settlements, merchants, transactions]</h3>
+    <pre><code>规则层:  blacklist(拉黑) + merchant_settlements(结算) + merchants(商户) + transactions(金额⚠)
+BM25:    merchant_settlements 3.22 | transactions 2.94 | merchants 2.78
+向量:    blacklist 0.239 | merchant_settlements 0.245 | loan_applications 0.248
+RRF:     merchant_settlements 0.0331(两路共识🏆) | 其余单路 0.0161~0.0167
+阈值:    max 0.0331 × 0.6 = 0.0198 → 仅保留 merchant_settlements
+合并:    规则保底 4 张 + fused → [blacklist, merchant_settlements, merchants, transactions] ✅</code></pre>
+
+    <h3>8.3 「代理IP登录的用户借贷情况」→ 输出 [ip_records, loan_applications, users]（最理想案例）</h3>
+    <pre><code>规则层:  ip_records(代理) + loan_applications(信贷←同义词"借贷"→信贷) + users(用户)
+BM25:    loan_applications 7.49 | ip_records 6.43 | users 2.14
+向量:    ip_records 0.164 | loan_applications 0.205 | users 0.209
+RRF:     三张全部两路共识 0.032~0.033
+阈值:    max 0.0331 × 0.6 = 0.0198 → 三张全保留（无独苗可砍）
+合并:    → [ip_records, loan_applications, users] ✅ 与"正确答案"完全一致</code></pre>
+    <div class="ok"><strong>三道题三种命运：</strong>8.1 靠阈值砍噪音、8.2 靠规则保底兜回（也带进 1 张噪音）、8.3 三路共识完美命中。真实世界的表选择就是这样——没有一路是万能的，互相制衡才是设计。</div>
+  </div>
+
+  <!-- ============ 9. 总结 ============ -->
+  <div class="card">
+    <h2><span class="no">9</span>一句话总结 + 面试话术</h2>
+    <div class="grid2">
+      <div>
+        <h3>每路管什么</h3>
+        <table>
+          <tr><th>组件</th><th>负责</th><th>缺了会怎样</th></tr>
+          <tr><td>规则层</td><td>确定性保底（专名/表名）</td><td>泛词问题靠它兜底，但会带噪音</td></tr>
+          <tr><td>BM25</td><td>词法打分（字面相关）</td><td>同义词缺口漏表（召回掉）</td></tr>
+          <tr><td>向量</td><td>语义召回（意思相关）</td><td>"借贷↔信贷"这种换皮就瞎</td></tr>
+          <tr><td>RRF</td><td>两路共识筛选</td><td>量纲不一的分数没法合并</td></tr>
+          <tr><td>动态阈值</td><td>砍单路独苗噪音</td><td>固定 top_k 带低分噪音（34% 卡点）</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>面试话术（30 秒版）</h3>
+        <div style="background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13.5px;">
+          "我的表选择是三路混合检索：<b>规则层</b>做确定性保底（同义词扩展补词面缺口），<b>BM25</b> 做词法打分（jieba 分词 + 文档侧同义词扩展），<b>bge-small-zh 向量</b>做语义召回（ChromaDB 余弦距离）。三路结果用 <b>RRF（1/(60+rank)）融合</b>——两路共识的表分数翻倍，再拿 <b>最高分×0.6 动态截断</b>砍掉单路独苗噪音，规则命中强制保底。整套把精度从 23% 提到 63%、召回保持 100%，平均选中从 6 张压到 2.2 张。"
+        </div>
+      </div>
+    </div>
+    <div class="tip" style="margin-top:14px;"><strong>被追问"为什么规则不参与 RRF"：</strong>规则命中用的是关键词字典，含"欺诈/金额"这类泛词——让它打分，blacklist 会被"欺诈"顶到第一名，污染排序。所以设计成：<b>打分的事交给 BM25+向量，规则只当保底</b>。这是 Eval 里 P16/P17 实验踩坑踩出来的。</div>
+  </div>
+
+  <div class="footer">生成于 2026-08-24 · 代码依据 agent/table_index.py · 数字为当日本机实测（bge-small-zh 本地缓存 + ChromaDB + MySQL）</div>
+</div>
+</body>
+</html>

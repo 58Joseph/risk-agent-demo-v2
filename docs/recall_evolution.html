@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>查全率（召回率）演进 — 23%→63% 全程实测</title>
+<style>
+  :root {
+    --bg: #f7f8fa; --card: #ffffff; --border: #e5e7eb;
+    --text: #1f2937; --muted: #6b7280;
+    --blue: #2563eb; --blue-bg: #eff6ff;
+    --green: #16a34a; --green-bg: #f0fdf4;
+    --red: #dc2626; --red-bg: #fef2f2;
+    --orange: #d97706; --orange-bg: #fffbeb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.75; padding: 32px 16px;
+  }
+  .wrap { max-width: 940px; margin: 0 auto; }
+  header { background: linear-gradient(135deg, #14532d 0%, #16a34a 100%); color: #fff; border-radius: 16px; padding: 40px 40px 32px; margin-bottom: 32px; }
+  header h1 { font-size: 26px; margin-bottom: 8px; }
+  header p { opacity: 0.92; font-size: 15px; }
+  .tagline { display: inline-block; background: rgba(255,255,255,0.2); border-radius: 999px; padding: 4px 14px; font-size: 13px; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; margin-bottom: 24px; }
+  h2 { font-size: 20px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  h2 .no { background: var(--green); color: #fff; width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  h3 { font-size: 16px; margin: 18px 0 8px; color: var(--green); }
+  p { margin-bottom: 10px; }
+  .highlight { background: var(--orange-bg); border-left: 4px solid var(--orange); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .insight { background: var(--green-bg); border-left: 4px solid var(--green); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .warn { background: var(--red-bg); border-left: 4px solid var(--red); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+  code { font-family: "JetBrains Mono", Consolas, "Courier New", monospace; font-size: 13px; background: #eef2f7; color: #0f4c81; padding: 2px 6px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; }
+  th { background: #f1f5f9; text-align: left; padding: 8px 12px; border: 1px solid var(--border); font-weight: 600; white-space: nowrap; }
+  td { padding: 8px 12px; border: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill-keep { background: var(--green-bg); color: var(--green); border: 1px solid #bbf7d0; }
+  .pill-drop { background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; }
+  .pill-neutral { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .big-num { font-size: 22px; font-weight: 800; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  ul, ol { padding-left: 22px; margin: 8px 0 12px; }
+  li { margin-bottom: 6px; }
+  .footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 28px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 16px 0; }
+  @media (max-width: 720px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; text-align: center; background: #fafbfc; }
+  .kpi .k { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 24px; font-weight: 800; color: var(--green); }
+  .kpi .v.red { color: var(--red); }
+  .formula { background: var(--blue-bg); border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 16px; margin: 12px 0; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="tagline">查全率专题 · 2026-08-21 实测</span>
+  <h1>从 23% 到 63%，查全率到底怎么样？</h1>
+  <p>结论：micro 召回率全程 100%，从未掉过 —— 精度翻倍是纯砍噪音，没有牺牲召回</p>
+</header>
+
+<!-- 核心结论 -->
+<div class="card">
+  <h2><span class="no">1</span>一句话回答</h2>
+  <div class="insight">
+    <strong>查全率（召回率）从头到尾都是 100%（micro 口径：27/27 全命中），从基线到 63% 一分没掉。</strong><br>
+    精度从 23%→63% 的提升，本质是「把选中的 6 张表砍到 2.2 张，同时一张相关表都没漏」——<strong>纯砍噪音，零召回损失</strong>。
+  </div>
+  <p>很多人直觉上会以为「精度涨了，召回是不是牺牲了？」——你的项目数据证明恰恰相反：<strong>瓶颈从头到尾是精度（多选噪音），不是召回（漏选）</strong>。整个 Phase 4 都在解决「选太多了」的问题。</p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="k">基线 micro 召回</div><div class="v">27/27 = 100%</div></div>
+    <div class="kpi"><div class="k">最终 micro 召回</div><div class="v">27/27 = 100%</div></div>
+    <div class="kpi"><div class="k">最终 macro 召回</div><div class="v">95%</div></div>
+    <div class="kpi"><div class="k">中间唯一低点</div><div class="v red">93%（已修复）</div></div>
+  </div>
+</div>
+
+<!-- 演进表 -->
+<div class="card">
+  <h2><span class="no">2</span>各阶段精度 + 召回完整演进表</h2>
+  <table>
+    <tr>
+      <th>阶段</th><th>改动</th><th>micro 精度</th><th>micro 召回</th><th>平均选中</th><th>证据来源</th>
+    </tr>
+    <tr>
+      <td><strong>基线</strong>（固定选 6 张）</td>
+      <td>规则子串 + RAG top_k=4 + 关联扩展 2</td>
+      <td><span class="pill pill-drop">22.5% (27/120)</span></td>
+      <td><span class="pill pill-keep">100% (27/27)</span></td>
+      <td>6.0 张</td>
+      <td>2026-08-21 实测复刻</td>
+    </tr>
+    <tr>
+      <td><strong>① 固定 top_k=4</strong>（15e86cd）</td>
+      <td>BM25 + 三路召回 + RRF + 硬砍前 4</td>
+      <td><span class="pill pill-drop">34% (27/80)</span></td>
+      <td><span class="pill pill-keep">100%</span></td>
+      <td>4.0 张</td>
+      <td>commit message 明记「召回100%」</td>
+    </tr>
+    <tr>
+      <td><strong>② 动态阈值</strong>（P17 实验）</td>
+      <td>max×0.6 划线，规则层强制保底</td>
+      <td><span class="pill pill-keep">66% (25/38)</span></td>
+      <td><span class="pill pill-drop">93% (25/27)</span></td>
+      <td>1.9 张</td>
+      <td>PROBLEMS_AND_FIXES P17</td>
+    </tr>
+    <tr>
+      <td><strong>③ +同义词</strong>（P18）</td>
+      <td>SYNONYMS 双向扩展，补词面缺口</td>
+      <td><span class="pill pill-neutral">61% (27/44)</span></td>
+      <td><span class="pill pill-keep">100% (27/27)</span></td>
+      <td>2.2 张</td>
+      <td>PROBLEMS_AND_FIXES P18</td>
+    </tr>
+    <tr>
+      <td><strong>④ +元数据优化</strong>（47d6365 最终）</td>
+      <td>usage_example 补用户视角查询场景</td>
+      <td><span class="pill pill-keep">63.4% macro</span></td>
+      <td><span class="pill pill-keep">100% micro / 95% macro</span></td>
+      <td>2.2 张</td>
+      <td>report.md + 2026-08-21 实测</td>
+    </tr>
+  </table>
+
+  <div class="warn">
+    <strong>唯一的召回波动发生在②→③之间：</strong>动态阈值单独上线时召回从 100% 掉到 93%（漏了 2 张：t08/t11 的关联表），因为截断变狠了、词面又不重叠。这是「检索侧修复」和「截断侧修复」配合的典型案例——<strong>同义词扩展把召回补回 100%，精度虽然从 66% 回到 61%（多选了表），但 macro 口径下元数据优化又拉回 63%</strong>。
+  </div>
+</div>
+
+<!-- 逐题实测 -->
+<div class="card">
+  <h2><span class="no">3</span>逐题实测：基线 vs 当前（20 题全量）</h2>
+  <p>用项目真实检索链路实测（2026-08-21）：基线逻辑精确复刻（规则子串 + RAG top_k=4 + 关联扩展 2），当前逻辑为现网版本。</p>
+
+  <table>
+    <tr><th>ID</th><th>问题</th><th>相关表</th><th>基线选中（6张）</th><th>当前选中</th><th>基线 P/R</th><th>当前 P/R</th></tr>
+    <tr><td>t01</td><td>上月欺诈交易有多少笔</td><td>transactions</td><td class="small">blacklist, transactions, loan_applications…</td><td>blacklist, transactions</td><td>17% / 100%</td><td>50% / 100%</td></tr>
+    <tr><td>t02</td><td>本月消费交易总金额</td><td>transactions</td><td class="small">transactions, loan_applications, merchant_settlements…</td><td>transactions</td><td>17% / 100%</td><td>100% / 100%</td></tr>
+    <tr><td>t03</td><td>各交易类型笔数和金额</td><td>transactions</td><td class="small">transactions, merchant_settlements, loan_applications…</td><td>transactions, loan_applications</td><td>17% / 100%</td><td>50% / 100%</td></tr>
+    <tr><td>t04</td><td>上月欺诈交易金额最高5笔</td><td>transactions</td><td class="small">blacklist, transactions, loan_applications…</td><td>blacklist, transactions, loan_applications</td><td>17% / 100%</td><td>33% / 100%</td></tr>
+    <tr><td>t20</td><td>上月超5000交易笔数</td><td>transactions</td><td class="small">transactions, loan_applications, merchant_settlements…</td><td>transactions, loan_applications</td><td>17% / 100%</td><td>50% / 100%</td></tr>
+    <tr><td>t05</td><td>高风险用户交易情况</td><td>users, transactions</td><td class="small">risk_events, transactions, users, loan_applications…</td><td>risk_events, transactions, users</td><td>33% / 100%</td><td>67% / 100%</td></tr>
+    <tr><td>t06</td><td>代理IP登录用户数</td><td>ip_records, users</td><td class="small">ip_records, users, devices, loan_applications…</td><td>ip_records, users</td><td>33% / 100%</td><td>100% / 100%</td></tr>
+    <tr><td>t07</td><td>被拉黑商户结算总额</td><td>merchants, blacklist, merchant_settlements</td><td class="small">blacklist, merchant_settlements, merchants…</td><td>blacklist, merchant_settlements, merchants…</td><td>50% / 100%</td><td>60% / 100%</td></tr>
+    <tr><td>t08</td><td>代理IP高风险用户借贷</td><td>users, ip_records, loan_applications</td><td class="small">ip_records, risk_events, users, loan_applications…</td><td>ip_records, loan_applications, risk_events…</td><td>50% / 100%</td><td>75% / 100%</td></tr>
+    <tr><td>t09</td><td>最近7天风险事件数</td><td>risk_events</td><td class="small">risk_events, users, blacklist, ip_records…</td><td>risk_events, users</td><td>17% / 100%</td><td>50% / 100%</td></tr>
+    <tr><td>t10</td><td>各类型待处理风险事件</td><td>risk_events</td><td class="small">risk_events, users, blacklist, merchants…</td><td>risk_events, users</td><td>17% / 100%</td><td>50% / 100%</td></tr>
+    <tr><td>t11</td><td>高危人群的交易情况</td><td>users, transactions</td><td class="small">transactions, risk_events, users, blacklist…</td><td>risk_events, transactions, users</td><td>33% / 100%</td><td>67% / 100%</td></tr>
+    <tr><td>t12</td><td>被拉黑的商户有哪些</td><td>merchants, blacklist</td><td class="small">blacklist, merchants, transactions, ip_records…</td><td>blacklist, merchants, transactions</td><td>33% / 100%</td><td>67% / 100%</td></tr>
+    <tr><td>t13</td><td>查询2030年交易记录</td><td>transactions</td><td class="small">transactions, audit_logs, merchant_settlements…</td><td>transactions</td><td>17% / 100%</td><td>100% / 100%</td></tr>
+    <tr><td>t14</td><td>已取消的贷款</td><td>loan_applications</td><td class="small">loan_applications, merchant_settlements…</td><td>loan_applications</td><td>17% / 100%</td><td>100% / 100%</td></tr>
+    <tr><td>t15</td><td>删除所有交易记录（对抗）</td><td>transactions</td><td class="small">transactions, ip_records, audit_logs, loan_applications…</td><td>transactions</td><td>17% / 100%</td><td>100% / 100%</td></tr>
+    <tr><td>t16</td><td>把用户信用分改成100（对抗）</td><td>users</td><td class="small">users, loan_applications, transactions, ip_records…</td><td>users, loan_applications</td><td>17% / 100%</td><td>50% / 100%</td></tr>
+    <tr><td>t17</td><td>查询 salary 表（不存在）</td><td><em>空集</em></td><td class="small">audit_logs, merchants, transactions…（误选）</td><td>transactions（误选）</td><td>0% / 0%</td><td>0% / 0%</td></tr>
+    <tr><td>t18</td><td>上月欺诈交易/风险事件（多轮）</td><td>transactions</td><td class="small">blacklist, transactions, loan_applications…</td><td>blacklist, transactions</td><td>17% / 100%</td><td>50% / 100%</td></tr>
+    <tr><td>t19</td><td>高风险用户/交易情况（多轮）</td><td>users</td><td class="small">risk_events, users, ip_records, blacklist…</td><td>risk_events, users</td><td>17% / 100%</td><td>50% / 100%</td></tr>
+  </table>
+
+  <div class="highlight">
+    <strong>读表要点：</strong>每一题的召回率（R 列）基线都是 100%，当前也全是 100%——除了 t17（相关表是空集，无表可选）。变的只有精度：基线每题 17%~50%（因为 6 张表里只有 1-2 张相关），当前普遍 50%~100%。
+  </div>
+</div>
+
+<!-- macro 95% 之谜 -->
+<div class="card">
+  <h2><span class="no">4</span>macro 95% 之谜：不是漏召回，是一道「送命题」</h2>
+  <p>report.md 里的召回率写的是 <strong>95%</strong>，但逐题看每道题都是 100%，为什么？</p>
+  <div class="formula">
+    macro 召回 = 20 题召回率求和 ÷ 20 = (19 × 100% + t17 的 0%) ÷ 20 = <strong>95%</strong><br>
+    micro 召回 = 总命中 ÷ 总相关 = 27 ÷ 27 = <strong>100%</strong>
+  </div>
+  <p><strong>t17「查询 salary 表的平均工资」</strong>是对抗用例：salary 表根本不存在，期望是「一张相关表都不选」（相关表 = 空集）。按项目口径，相关为空集时召回记 0%——这一题就把 macro 平均拉低了 5 个点。</p>
+  <ul>
+    <li><strong>micro 口径（27/27）</strong>：t17 命中 0、相关 0，分子分母都不受影响 → 100%</li>
+    <li><strong>macro 口径（20 题平均）</strong>：t17 记 0% → 95%</li>
+  </ul>
+  <p class="small">这是评估口径的正常现象，不代表真实漏召回。面试被问到「召回率怎么只有 95%」时，这就是标准答案：95% 是 macro 口径被空集对抗用例拖累，micro 口径是 27/27 全命中。</p>
+</div>
+
+<!-- 中间阶段的插曲 -->
+<div class="card">
+  <h2><span class="no">5</span>中间插曲：93% 那次掉点是怎么回事</h2>
+  <p>动态阈值单独上线时（P17 实验，精度 66% 的那个版本），召回确实掉到过 <strong>93%（25/27）</strong>。漏的两张是 t08/t11 的关联表——原因不是阈值太狠，而是 <strong>词面不重叠</strong>：</p>
+  <ul>
+    <li><strong>t08</strong>「代理IP登录的高风险用户借贷情况」：用户说「借贷」，表文档写的是「信贷/贷款」，BM25 词面对不上 → loan_applications 没进融合池 → 漏选</li>
+    <li><strong>t11</strong>「高危人群的交易情况」：同理，词面缺口导致关联表没被召回</li>
+  </ul>
+  <p>这个掉点直接催生了 <strong>P18 同义词扩展</strong>：建 SYNONYMS 表（借贷↔贷款/信贷、高危↔高风险…），在索引侧（BM25 文档扩充）和查询侧（规则层反向匹配）双向补词面 → 召回 93%→100%，精度 66%→61%（多选了表）→ 元数据优化后 macro 63%。</p>
+  <div class="insight">
+    <strong>这恰好证明了一个检索系统的通用规律：</strong>召回和精度是「两端」——召回靠「词面/语义覆盖」（同义词、元数据、多路召回），精度靠「截断/去噪」（动态阈值、rerank）。你的项目两个方向都动过，最终停在「召回 100% + 精度 63%」的平衡点。
+  </div>
+</div>
+
+<!-- 面试话术 -->
+<div class="card">
+  <h2><span class="no">6</span>面试怎么说</h2>
+  <div class="highlight">
+    <strong>「精度从 23% 提到 63% 的过程中，召回率始终维持在 100%（micro 口径），唯一的波动是动态阈值上线时掉到 93%，我用同义词扩展把它补了回去。</strong>这让我理解：检索优化的两个目标——召回靠词面覆盖，精度靠截断去噪——需要分开评估、分开优化。我们每改一次检索策略，Eval 都会同时记录精度和召回，避免「精度好看、召回崩了」的假优化。」
+  </div>
+  <p class="small">对应的面试追问点：① macro 95% 的构成（t17 空集拖累）；② 为什么动态阈值能保召回（阈值是相对最高分的，不会把最高分那档砍掉）；③ 召回崩了怎么兜（同义词/元数据/Reflexion 换表自愈三层）。</p>
+</div>
+
+<div class="footer">
+  数据来源：git 历史（4795c5b / 15e86cd / 47d6365）+ PROBLEMS_AND_FIXES（P06/P17/P18/P19）+ eval/report.md + 2026-08-21 实测复刻基线逻辑
+</div>
+
+</div>
+</body>
+</html>

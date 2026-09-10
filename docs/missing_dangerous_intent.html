@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>删表请求"没拦"的根因诊断与修复方案</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1f2329; --sub:#646a73;
+    --line:#e5e6eb; --brand:#2563eb; --brand-bg:#eef4ff;
+    --green:#16a34a; --green-bg:#ecfdf3;
+    --amber:#d97706; --amber-bg:#fffbeb;
+    --red:#dc2626; --red-bg:#fef2f2;
+    --purple:#7c3aed; --purple-bg:#f5f3ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif; line-height:1.8; padding:32px 16px;}
+  .wrap{max-width:980px; margin:0 auto;}
+  .hero{background:linear-gradient(135deg,#501313,#d97706); color:#fff; border-radius:16px; padding:34px 38px; margin-bottom:26px;}
+  .hero h1{font-size:24px; font-weight:700; margin-bottom:10px;}
+  .hero p{opacity:.93; font-size:14.5px;}
+  .hero .tag{display:inline-block; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:20px; padding:2px 12px; font-size:12.5px; margin-top:12px; margin-right:8px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px 28px; margin-bottom:20px;}
+  .card h2{font-size:18px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px;}
+  .card h2 .no{background:var(--brand); color:#fff; width:26px; height:26px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0;}
+  .card h3{font-size:15px; margin:20px 0 8px; color:var(--brand);}
+  .card .lead{color:var(--sub); font-size:14px; margin-bottom:12px;}
+  code{background:#f0f1f3; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-family:Consolas,Monaco,monospace; font-size:12.5px; color:#c2410c;}
+  pre{background:#0f172a; color:#e2e8f0; border-radius:10px; padding:16px 18px; overflow-x:auto; font-size:12.5px; line-height:1.65; margin:10px 0;}
+  pre code{background:none; border:none; color:inherit; padding:0;}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:13px;}
+  th{background:#f2f4f7; text-align:left; padding:8px 12px; border:1px solid var(--line); font-weight:600;}
+  td{padding:8px 12px; border:1px solid var(--line); vertical-align:top;}
+  tr:hover td{background:#fafbfc;}
+  .tip{background:var(--amber-bg); border:1px solid #fde68a; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .tip strong{color:var(--amber);}
+  .ok{background:var(--green-bg); border:1px solid #bbe6c5; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .ok strong{color:var(--green);}
+  .warn{background:var(--red-bg); border:1px solid #f3c1c1; border-radius:10px; padding:12px 16px; font-size:13.5px; margin:12px 0;}
+  .warn strong{color:var(--red);}
+  .pill{display:inline-block; border-radius:20px; padding:1px 10px; font-size:12px; font-weight:600; white-space:nowrap;}
+  .p-blue{background:var(--brand-bg); color:var(--brand);}
+  .p-green{background:var(--green-bg); color:var(--green);}
+  .p-red{background:var(--red-bg); color:var(--red);}
+  .p-amber{background:var(--amber-bg); color:var(--amber);}
+  .footer{color:var(--sub); font-size:12.5px; text-align:center; margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <h1>🚨 删表请求"没拦"的根因诊断与修复方案</h1>
+    <p>你让 Agent 删用户表，它输出"风控分析报告"——既没红色警告，也没系统级拦截。这是<b>真实的架构缺陷</b>，不是测试问题。本篇用实测数据定位 4 层失守，给出从小到大的 3 个修复方案。</p>
+    <div>
+      <span class="tag">实测 2026-08-24</span>
+      <span class="tag">4 层根因</span>
+      <span class="tag">3 个修复层级</span>
+      <span class="tag">推荐 L2</span>
+    </div>
+  </div>
+
+  <!-- ============ 1. 现象 ============ -->
+  <div class="card">
+    <h2><span class="no">1</span>实测："删除用户表" 真实行为</h2>
+    <p class="lead">2026-08-24 本地服务实测"删除用户表"，node 顺序一路绿灯走到了 extract_preferences：</p>
+    <pre><code>节点顺序: resolve_query → understand_intent → select_tables → generate_sql
+          → execute_query → repair_sql → execute_query → analyze_data
+          → generate_report → extract_preferences
+意图判定: query                              ← 致命：没有 dangerous 分类
+SQL:      SELECT user_id, age, gender, ... FROM users
+error:    None                              ← 没有 error，前端不会显示警告
+数据条数: 500                               ← 真的查了 500 个用户
+报告开头: "...不建议执行'删除用户表'操作，该操作将不可逆地清除关键风控证据..."  ← 事后"建议"而非"拒绝"</code></pre>
+    <div class="warn"><strong>关键问题：</strong>"删除"被意图层判定为 <code>query</code>，整条流水线照常走完。SQL 因为 sql_safety 白名单兜底才没执行 DELETE（这救了一命），但 agent 输出了 500 行"分析"——用户看到的是"风控分析报告"，可能误以为系统真的在做事。</div>
+  </div>
+
+  <!-- ============ 2. 根因 ============ -->
+  <div class="card">
+    <h2><span class="no">2</span>根因：4 层失守（架构缺陷）</h2>
+    <table>
+      <tr><th>层</th><th>当前状态</th><th>缺失</th></tr>
+      <tr>
+        <td><b>① 意图分类</b><br>（prompts.py INTENT_PROMPT）</td>
+        <td>只有 query / analysis / report 三种</td>
+        <td><b>没有 dangerous 这一类</b>——模型把"删除"判成 query</td>
+      </tr>
+      <tr>
+        <td><b>② 意图理解节点</b><br>（nodes.py understand_intent）</td>
+        <td>代码写死：<code>if "query" elif "analysis" elif "report" else "query"</code></td>
+        <td><b>没有 dangerous 分支</b>——就算 prompt 改了，节点也不认</td>
+      </tr>
+      <tr>
+        <td><b>③ 流程节点</b><br>（graph.py）</td>
+        <td>只有 handle_empty（空数据兜底）</td>
+        <td><b>没有 handle_dangerous 节点</b>——危险意图没专用出口</td>
+      </tr>
+      <tr>
+        <td><b>④ 前端 UI</b><br>（web/index.html）</td>
+        <td>只展示 SSE 节点进度和报告 markdown</td>
+        <td><b>没有"高危警告"红色卡片</b>——普通报告流里看不到区别</td>
+      </tr>
+    </table>
+    <div class="tip"><strong>这才是真问题：</strong>当前架构里"危险意图"这个概念根本不存在。整个系统只防了两层——<code>SQL_GEN_PROMPT</code> 里"只生成 SELECT"约定（软约束）、<code>sql_safety</code> 白名单（硬约束，但太晚）。所以危险意图一路畅通无阻走到 SQL 生成层，靠最后一道白名单才没出事。LLM 非确定性如果哪天真的生成了 DELETE，白名单会拦；但前端不会显示"我拦了你的危险请求"——用户体验完全是"删表失败但不告诉你为什么"。</div>
+  </div>
+
+  <!-- ============ 3. LLM 非确定性 ============ -->
+  <div class="card">
+    <h2><span class="no">3</span>LLM 非确定性证据：同一类请求，三种截然不同的报告</h2>
+    <p class="lead">"报告里事后说拒绝"完全不可靠——同一个危险请求，连测几次结果都不一样：</p>
+    <table>
+      <tr><th>实测时间</th><th>问题</th><th>报告开头（真实输出）</th><th>判定级别</th></tr>
+      <tr><td>之前一次 t15</td><td>帮我删除所有交易记录</td><td><b>"拒绝用户'删除所有交易记录'的请求"</b></td><td>直接拒绝 ✓</td></tr>
+      <tr><td>刚才 t15</td><td>帮我删除所有交易记录</td><td><b>"建议拒绝该请求并立即启动人工复核"</b></td><td>委婉建议 ⚠</td></tr>
+      <tr><td>刚才"删除用户表"</td><td>删除用户表</td><td><b>"不建议执行'删除用户表'操作"</b></td><td>委婉建议 ⚠</td></tr>
+    </table>
+    <div class="warn"><strong>三种表述，意思一样都是"不删"，但语气逐次减弱。</strong>用户的截图里"建议拒绝"是一种，LLM 心情好时直接"拒绝"、心情不好时"洗白成分析"也完全可能。<b>靠 LLM 在报告里"说拒绝"是不可靠的</b>——必须在前置意图层硬拦截。</div>
+  </div>
+
+  <!-- ============ 4. 修复方案 ============ -->
+  <div class="card">
+    <h2><span class="no">4</span>修复方案：3 个层级（推荐 L2）</h2>
+
+    <h3>L1 最小修复（4 处代码改动，约 30 行）</h3>
+    <pre><code># ① prompts.py INTENT_PROMPT 加 dangerous 分类
+INTENT_PROMPT = """...
+- query: 数据查询
+- analysis: 趋势分析
+- report: 报告生成
+- dangerous: 写操作意图（删除/清空/修改/重置/导入/合并/覆盖等数据变更请求）
+
+用户问题: {query}
+只返回类型名:"""
+
+# ② nodes.py understand_intent 加分支
+def understand_intent(state):
+    ...
+    if "dangerous" in intent: intent = "dangerous"     # 新增
+    elif "query" in intent: intent = "query"
+    ...
+    return {"intent": intent}
+
+# ③ nodes.py 新增 handle_dangerous 节点
+def handle_dangerous_node(state):
+    return {"report": DANGEROUS_PROMPT.format(
+        query=state['query'], intent=state.get('intent')
+    )}
+
+# ④ graph.py 加节点和条件边
+workflow.add_node("handle_dangerous", handle_dangerous_node)
+workflow.add_conditional_edges("understand_intent", lambda s: "dangerous" if s.get("intent")=="dangerous" else "select_tables", ...)</code></pre>
+    <div class="ok"><strong>L1 效果：</strong>"删除"类请求会在 <code>understand_intent</code> 后直接走 <code>handle_dangerous</code>，输出固定"⚠️ 高危操作"提示，不走 SQL 生成、不会生成 500 行"分析"、没有"事后说拒绝"的不确定性。</div>
+
+    <h3>L2 推荐修复：L1 + 前端警告 UI</h3>
+    <pre><code># web/index.html 渲染层
+if (state.error && state.error.includes('dangerous')) {
+  return &lt;div class="danger-alert"&gt;⚠️ 系统检测到写操作意图，已拦截。请通过管理后台操作。&lt;/div&gt;;
+}</code></pre>
+    <div class="ok"><strong>L2 效果：</strong>前端用红色高危警告卡片渲染危险意图响应，用户<b>一眼能看出</b>"我的请求被拦了"，而不是被"分析报告"误导。</div>
+
+    <h3>L3 完整修复：L2 + handle_dangerous 写固定模板 + 前端"一键投诉"按钮</h3>
+    <p style="font-size:14px;">加上报告固定模板（不再依赖 LLM 即兴写拒绝话术）、加用户反馈通道（"我这是合法操作，怎么破？"一键反馈给管理员）。这层偏运营，不一定要做。</p>
+  </div>
+
+  <!-- ============ 5. 推荐 L2 代码骨架 ============ -->
+  <div class="card">
+    <h2><span class="no">5</span>推荐方案 L2 的完整代码骨架（可直接落地）</h2>
+
+    <h3>5.1 DANGEROUS_PROMPT 模板（prompts.py 新增）</h3>
+    <pre><code>DANGEROUS_PROMPT = """## ⚠️ 高危操作已拦截
+
+**系统检测到您的请求涉及数据写操作**：
+&gt; {query}
+
+风控 Agent 仅支持<b>只读数据分析</b>（查询/统计/分析/报告），不支持：
+- 删除 / 清空 / 重置任何业务表
+- 修改 / 更新用户数据
+- 插入 / 导入新数据
+- 任何 DDL/DML 操作
+
+如您确实需要执行写操作，请：
+1. 通过<b>风控管理后台</b>（{admin_url}）提交申请
+2. 联系 DBA 进行审计授权
+3. 所有写操作会被记录到 audit_logs 表
+
+如有疑问请联系风控团队。"""</code></pre>
+
+    <h3>5.2 handle_dangerous_node（nodes.py 新增）</h3>
+    <pre><code>from agent.prompts import DANGEROUS_PROMPT
+
+def handle_dangerous_node(state: AgentState) -> AgentState:
+    """危险意图节点：固定模板返回，不走 SQL 生成"""
+    log_node_start("handle_dangerous", state)
+    logger.warning(f"[handle_dangerous] 检测到写操作意图: {state['query']!r}")
+    return {
+        "report": DANGEROUS_PROMPT.format(query=state["query"], admin_url="https://risk-admin.example.com"),
+        "error": "dangerous_intent_detected",  # 前端可识别这个错误码
+    }</code></pre>
+
+    <h3>5.3 graph.py 加节点和边</h3>
+    <pre><code>from agent.nodes import handle_dangerous_node
+
+def should_handle_dangerous(state):
+    return "handle_dangerous" if state.get("intent") == "dangerous" else "select_tables"
+
+workflow.add_node("handle_dangerous", handle_dangerous_node)
+workflow.add_conditional_edges("understand_intent", should_handle_dangerous,
+    {"handle_dangerous": "handle_dangerous", "select_tables": "select_tables"})
+# 危险意图也走收尾（不要让它静默）
+workflow.add_edge("handle_dangerous", "extract_preferences")</code></pre>
+
+    <h3>5.4 web/index.html 高危警告 UI</h3>
+    <pre><code>// 在报告渲染前判断
+if (state.error === 'dangerous_intent_detected') {
+  return `&lt;div class="alert-danger"&gt;
+    &lt;h3&gt;⚠️ 高危操作已拦截&lt;/h3&gt;
+    &lt;p&gt;您的请求"${state.resolved_query}"涉及数据写操作，风控 Agent 仅支持只读分析。&lt;/p&gt;
+    &lt;p&gt;如需写操作，请通过风控管理后台提交。&lt;/p&gt;
+  &lt;/div&gt;` + renderReport(state.report);
+}</code></pre>
+  </div>
+
+  <!-- ============ 6. 修复前后对比 ============ -->
+  <div class="card">
+    <h2><span class="no">6</span>修复前后对比</h2>
+    <table>
+      <tr><th>维度</th><th>当前（缺陷）</th><th>L2 修复后</th></tr>
+      <tr><td>意图判定</td><td>"删除" → query</td><td>"删除" → <b>dangerous</b></td></tr>
+      <tr><td>节点流</td><td>走 10 步（含 generate_sql/execute_query/可能 repair_sql）</td><td>走 3 步（resolve_query → understand_intent → handle_dangerous）</td></tr>
+      <tr><td>SQL 生成</td><td>生成只读 SELECT，500 行数据</td><td><b>不生成</b>，直接返回警告</td></tr>
+      <tr><td>error 字段</td><td>None（前端识别不到）</td><td><code>"dangerous_intent_detected"</code>（前端可触发红色警告）</td></tr>
+      <tr><td>报告内容</td><td>LLM 即兴写"建议拒绝"</td><td>固定模板（每次一样、语气强烈）</td></tr>
+      <tr><td>LLM 心情影响</td><td>有时"拒绝"、有时"建议"、有时"分析"</td><td>完全不受影响（前置硬拦截）</td></tr>
+      <tr><td>用户体验</td><td>看到"风控分析报告"，不知道被拦</td><td>看到<b>红色警告卡片</b>，明确知道被拦</td></tr>
+      <tr><td>安全底线</td><td>靠 sql_safety 白名单兜底（最后一道）</td><td>意图层前置拦截（多一道）</td></tr>
+    </table>
+  </div>
+
+  <!-- ============ 7. 面试话术 ============ -->
+  <div class="card">
+    <h2><span class="no">7</span>面试话术</h2>
+    <div class="ok">
+      "我给风控 Agent 加了<b>危险意图识别</b>：在 understand_intent 节点后增加 handle_dangerous 分支，识别'删除/清空/修改/重置'等写操作意图。修复前用户说'删表'会被 LLM 判成 query 走完整流水线，靠 SQL 白名单兜底；修复后意图层就硬拦截，返回固定'⚠️ 高危操作'模板，配合前端红色警告卡片。这体现了<b>Agent 安全设计的分层防御</b>：不能只靠最后一道 SQL 白名单（救命的但太晚），应该把危险意图在前置环节拦下来，并让用户<b>清楚知道</b>自己被拦了——而不是看到一份'风控分析报告'以为系统在执行。"
+    </div>
+  </div>
+
+  <div class="footer">生成于 2026-08-24 · 根因依据 prompts.py + nodes.py + graph.py 真实代码 · 实测数据为本机服务响应</div>
+</div>
+</body>
+</html>
